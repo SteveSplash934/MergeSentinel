@@ -8,12 +8,13 @@ import {
   GitMerge,
   MailWarning,
   PlusCircle,
-  ShieldCheck,
 } from "lucide-react";
 import { getOptionalSession } from "@/lib/auth/session";
 import { getPgPool } from "@/lib/db/client";
 import { getUserConnectionState } from "@/lib/db/nav-state";
 import { AppShell } from "@/components/layout/app-shell";
+import { BrandLogo } from "@/components/brand-logo";
+import { ThemeToggle } from "@/components/theme-toggle";
 import { AnalysisStatusBadge, RiskBadge } from "@/components/status-badges";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -41,11 +42,9 @@ export default async function HomePage({
     return (
       <main className="flex min-h-screen flex-col items-center justify-center bg-background p-4 text-foreground">
         <div className="w-full max-w-2xl space-y-6 rounded-xl border border-border bg-card p-6 shadow-sm sm:p-8">
-          <div className="flex items-center gap-2 text-primary">
-            <ShieldCheck className="h-6 w-6" />
-            <span className="text-sm font-semibold uppercase tracking-wider">
-              MergeSentinel
-            </span>
+          <div className="flex items-center justify-between gap-2">
+            <BrandLogo />
+            <ThemeToggle compact />
           </div>
           {authError && (
             <Alert variant="destructive">
