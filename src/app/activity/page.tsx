@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { getOptionalSession } from "@/lib/auth/session";
+import { getUserConnectionState } from "@/lib/db/nav-state";
 import { AppShell } from "@/components/layout/app-shell";
 import { ActivityClient } from "@/components/activity/activity-client";
 
@@ -11,8 +12,10 @@ export default async function ActivityPage() {
     redirect("/sign-in?next=/activity");
   }
 
+  const connectionState = await getUserConnectionState(session.user.id);
+
   return (
-    <AppShell user={session.user}>
+    <AppShell user={session.user} connectionState={connectionState}>
       <ActivityClient />
     </AppShell>
   );

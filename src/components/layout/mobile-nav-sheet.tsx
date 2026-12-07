@@ -5,10 +5,12 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   Activity,
+  CheckCircle2,
   FileWarning,
   FolderGit2,
   LayoutDashboard,
   Menu,
+  PlusCircle,
   Settings,
   ShieldCheck,
 } from "lucide-react";
@@ -30,9 +32,16 @@ export const NAV_ITEMS = [
   { href: "/settings", label: "Account Settings", icon: Settings },
 ] as const;
 
-export function MobileNavSheet({ userName }: { userName: string }) {
+export function MobileNavSheet({
+  userName,
+  connectedInstallationsCount = 0,
+}: {
+  userName: string;
+  connectedInstallationsCount?: number;
+}) {
   const [open, setOpen] = useState(false);
   const pathname = usePathname();
+  const isConnected = connectedInstallationsCount > 0;
 
   return (
     <Sheet open={open} onOpenChange={setOpen}>
@@ -58,7 +67,7 @@ export function MobileNavSheet({ userName }: { userName: string }) {
             {userName}
           </p>
         </SheetHeader>
-        <nav className="flex flex-col gap-1 p-3" aria-label="Mobile Navigation">
+        <nav className="flex flex-1 flex-col gap-1 p-3" aria-label="Mobile Navigation">
           {NAV_ITEMS.map((item) => {
             const Icon = item.icon;
             const active =
@@ -82,6 +91,23 @@ export function MobileNavSheet({ userName }: { userName: string }) {
               </Link>
             );
           })}
+          <Link
+            href="/setup/github"
+            onClick={() => setOpen(false)}
+            className="mt-2 flex min-h-11 items-center gap-3 rounded-md border border-border px-3 py-2 text-sm font-medium text-foreground hover:bg-muted"
+          >
+            {isConnected ? (
+              <>
+                <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
+                <span>Manage GitHub App ({connectedInstallationsCount})</span>
+              </>
+            ) : (
+              <>
+                <PlusCircle className="h-4 w-4 shrink-0 text-primary" />
+                <span>Connect GitHub App</span>
+              </>
+            )}
+          </Link>
         </nav>
       </SheetContent>
     </Sheet>

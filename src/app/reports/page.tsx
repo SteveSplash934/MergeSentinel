@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { getOptionalSession } from "@/lib/auth/session";
 import { getPgPool } from "@/lib/db/client";
+import { getUserConnectionState } from "@/lib/db/nav-state";
 import { AppShell } from "@/components/layout/app-shell";
 import { ReportsClient } from "@/components/reports/reports-client";
 
@@ -30,8 +31,10 @@ export default async function ReportsPage() {
     [session.user.id],
   );
 
+  const connectionState = await getUserConnectionState(session.user.id);
+
   return (
-    <AppShell user={session.user}>
+    <AppShell user={session.user} connectionState={connectionState}>
       <Suspense fallback={<div className="text-sm text-muted-foreground">Loading...</div>}>
         <ReportsClient
           repos={rows.map((r) => ({ id: r.id, fullName: r.full_name }))}
