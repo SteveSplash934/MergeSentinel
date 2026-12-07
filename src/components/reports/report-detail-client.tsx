@@ -237,6 +237,11 @@ export function ReportDetailClient({
                 The configured Bedrock model or inference profile is unavailable in this AWS region.
               </p>
             )}
+            {report.errorCode === "BEDROCK_RATE_LIMITED" && (
+              <p className="text-xs opacity-90">
+                Amazon Bedrock rate or daily token quota limit was exceeded on the configured AWS account.
+              </p>
+            )}
             {report.errorCode === "BEDROCK_CIRCUIT_OPEN" && (
               <p className="text-xs opacity-90">
                 Bedrock circuit breaker is temporarily open after repeated upstream failures. Retry in a minute.

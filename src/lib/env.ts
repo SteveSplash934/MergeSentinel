@@ -50,6 +50,18 @@ const serverEnvSchema = z.object({
     .trim()
     .optional()
     .default("us.amazon.nova-lite-v1:0"),
+  LLM_FALLBACK_API_KEY: z.preprocess(
+    (v) => (typeof v === "string" && v.trim() === "" ? undefined : v),
+    z.string().trim().optional(),
+  ),
+  LLM_FALLBACK_BASE_URL: z.preprocess(
+    (v) => (typeof v === "string" && v.trim() === "" ? undefined : v),
+    z.string().trim().url().optional(),
+  ),
+  LLM_FALLBACK_MODEL: z.preprocess(
+    (v) => (typeof v === "string" && v.trim() === "" ? undefined : v),
+    z.string().trim().optional(),
+  ),
   PROMPT_SCHEMA_VERSION: nonEmptyString("PROMPT_SCHEMA_VERSION").default("v1"),
   AWS_SQS_ANALYSIS_QUEUE_URL: nonEmptyString("AWS_SQS_ANALYSIS_QUEUE_URL"),
   AWS_SQS_EMAIL_QUEUE_URL: nonEmptyString("AWS_SQS_EMAIL_QUEUE_URL"),

@@ -104,7 +104,7 @@ export async function processAnalysisMessage(
 
     const filtered = filterAndBudgetDiff(rawDiff, maxDiffBytes, maxInputTokens);
 
-    // 4. Analyze via Bedrock with structured schema validation
+    // 4. Analyze via Bedrock with structured schema validation and optional LLM fallback
     const result = await analyzeDiffWithBedrock(
       {
         schemaVersion,
@@ -118,6 +118,8 @@ export async function processAnalysisMessage(
         isPartial: filtered.isPartial,
       },
       breaker,
+      undefined,
+      { traceId: msg.traceId },
     );
 
     const finalStatus = filtered.isPartial ? "partial" : "completed";
@@ -160,6 +162,8 @@ export async function processAnalysisMessage(
       pipeline_status: finalStatus,
       token_count: result.inputTokens + result.outputTokens,
       latency_ms: Date.now() - startedAt,
+      llm_provider: result.provider,
+      model_id: result.modelId,
     });
   } catch (err) {
     const errorCode =
