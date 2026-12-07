@@ -4,7 +4,7 @@
 -- service_role, active/archived/purged states, monotonic is_latest, and purge tombstones.
 
 BEGIN;
-SELECT plan(24);
+SELECT plan(25);
 
 -- 1. Verify RLS is enabled on all 17 tables
 SELECT is(
