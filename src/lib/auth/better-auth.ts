@@ -6,14 +6,23 @@ import { requireEnvVar } from "@/lib/env";
 function createAuth() {
   const secret = requireEnvVar("BETTER_AUTH_SECRET");
   const baseURL = requireEnvVar("BETTER_AUTH_URL");
+  const appUrl = requireEnvVar("NEXT_PUBLIC_APP_URL");
   const githubClientId = requireEnvVar("GITHUB_CLIENT_ID");
   const githubClientSecret = requireEnvVar("GITHUB_CLIENT_SECRET");
+
+  const trustedOrigins = new Set<string>([baseURL, appUrl]);
+  if (process.env.VERCEL_URL) {
+    trustedOrigins.add(`https://${process.env.VERCEL_URL}`);
+  }
+  if (process.env.VERCEL_PROJECT_PRODUCTION_URL) {
+    trustedOrigins.add(`https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`);
+  }
 
   return betterAuth({
     database: getPgPool(),
     secret,
     baseURL,
-    trustedOrigins: [baseURL, requireEnvVar("NEXT_PUBLIC_APP_URL")],
+    trustedOrigins: [...trustedOrigins],
     socialProviders: {
       github: {
         clientId: githubClientId,

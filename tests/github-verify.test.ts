@@ -1,5 +1,6 @@
 import { describe, expect, it } from "bun:test";
 import { createHmac, generateKeyPairSync } from "node:crypto";
+import { GET as authGet } from "../src/app/api/auth/[...all]/route";
 import { createGitHubAppJwt } from "../src/lib/github/app-auth";
 import { verifyGitHubWebhookSignature } from "../src/lib/github/webhook-verify";
 
@@ -30,5 +31,16 @@ describe("GitHub App JWT & HMAC-SHA256 webhook verification", () => {
     expect(header.alg).toBe("RS256");
     expect(payload.iss).toBe("12345");
     expect(payload.exp - payload.iat).toBe(600);
+  });
+
+  it("redirects GitHub App install callbacks without OAuth state to /setup/github instead of state_not_found", async () => {
+    const req = new Request(
+      "https://mergesentinel-flax.vercel.app/api/auth/callback/github?code=abc&installation_id=189934433&setup_action=install",
+    );
+    const res = await authGet(req);
+    expect(res.status).toBe(307);
+    expect(res.headers.get("location")).toBe(
+      "https://mergesentinel-flax.vercel.app/setup/github?installation_id=189934433&setup_action=install",
+    );
   });
 });

@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { getOptionalSession } from "@/lib/auth/session";
 import { getPgPool } from "@/lib/db/client";
+import { getUserConnectionState } from "@/lib/db/nav-state";
 import { AppShell } from "@/components/layout/app-shell";
 import { SettingsClient } from "@/components/settings/settings-client";
 
@@ -33,8 +34,10 @@ export default async function SettingsPage() {
     [session.user.id],
   );
 
+  const connectionState = await getUserConnectionState(session.user.id);
+
   return (
-    <AppShell user={session.user}>
+    <AppShell user={session.user} connectionState={connectionState}>
       <SettingsClient
         user={session.user}
         installations={rows.map((r) => ({
