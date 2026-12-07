@@ -49,7 +49,10 @@ export function buildReleaseBriefEmail(input: ReleaseEmailInput): {
           .join("")}</ul>`;
 
   const html = `
-    <div style="font-family: Inter, -apple-system, sans-serif; color: #111827; max-width: 680px; margin: 0 auto;">
+<!DOCTYPE html>
+<html lang="en">
+  <body style="margin: 0; padding: 24px 16px; background-color: #ffffff; font-family: Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; color: #111827; line-height: 1.55;">
+    <div style="max-width: 680px; margin: 0 auto;">
       <h2>MergeSentinel Release Brief — ${escapeHtml(input.repoFullName)} #${input.prNumber}</h2>
       <p><strong>Overall Risk:</strong> ${escapeHtml(input.payload.overall_risk)} · <strong>Status:</strong> ${escapeHtml(input.reportStatus)}</p>
       <p><strong>PR:</strong> ${escapeHtml(input.prTitle)}</p>
@@ -64,6 +67,8 @@ export function buildReleaseBriefEmail(input: ReleaseEmailInput): {
         <a href="${escapeHtml(input.prUrl)}">Open PR on GitHub</a>
       </p>
     </div>
+  </body>
+</html>
   `.trim();
 
   const text = [
