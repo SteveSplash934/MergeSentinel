@@ -2,8 +2,10 @@
 
 import { Suspense, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { Github, ShieldCheck } from "lucide-react";
+import { Github } from "lucide-react";
 import { signIn } from "@/lib/auth/client";
+import { BrandLogo } from "@/components/brand-logo";
+import { ThemeToggle } from "@/components/theme-toggle";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -38,11 +40,9 @@ function SignInForm() {
     <main className="flex min-h-screen items-center justify-center bg-background p-4 text-foreground">
       <Card className="w-full max-w-md border-border bg-card shadow-sm">
         <CardHeader className="space-y-2">
-          <div className="flex items-center gap-2 text-primary">
-            <ShieldCheck className="h-5 w-5" />
-            <span className="text-xs font-semibold uppercase tracking-wider">
-              MergeSentinel
-            </span>
+          <div className="flex items-center justify-between gap-2">
+            <BrandLogo />
+            <ThemeToggle compact />
           </div>
           <CardTitle className="text-2xl font-semibold tracking-tight">
             Sign in to MergeSentinel

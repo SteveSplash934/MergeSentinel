@@ -12,8 +12,9 @@ import {
   Menu,
   PlusCircle,
   Settings,
-  ShieldCheck,
 } from "lucide-react";
+import { BrandLogo } from "@/components/brand-logo";
+import { ThemeToggle } from "@/components/theme-toggle";
 import { Button } from "@/components/ui/button";
 import {
   Sheet,
@@ -57,11 +58,13 @@ export function MobileNavSheet({
       >
         <Menu className="h-5 w-5" />
       </SheetTrigger>
-      <SheetContent side="left" className="w-72 border-border bg-card p-0 text-foreground">
-        <SheetHeader className="border-b border-border px-4 py-4">
-          <SheetTitle className="flex items-center gap-2 text-base font-semibold">
-            <ShieldCheck className="h-5 w-5 text-primary" />
-            <span>MergeSentinel</span>
+      <SheetContent
+        side="left"
+        className="flex w-72 flex-col border-sidebar-border bg-sidebar p-0 text-sidebar-foreground"
+      >
+        <SheetHeader className="border-b border-sidebar-border px-4 py-4">
+          <SheetTitle className="text-left">
+            <BrandLogo />
           </SheetTitle>
           <p className="truncate text-left text-xs text-muted-foreground">
             {userName}
@@ -82,8 +85,8 @@ export function MobileNavSheet({
                 className={cn(
                   "flex min-h-11 items-center gap-3 rounded-md px-3 py-2 text-sm font-medium transition-colors",
                   active
-                    ? "bg-primary text-primary-foreground"
-                    : "text-foreground hover:bg-muted",
+                    ? "bg-sidebar-primary text-sidebar-primary-foreground"
+                    : "text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground",
                 )}
               >
                 <Icon className="h-4 w-4 shrink-0" />
@@ -94,7 +97,7 @@ export function MobileNavSheet({
           <Link
             href="/setup/github"
             onClick={() => setOpen(false)}
-            className="mt-2 flex min-h-11 items-center gap-3 rounded-md border border-border px-3 py-2 text-sm font-medium text-foreground hover:bg-muted"
+            className="mt-2 flex min-h-11 items-center gap-3 rounded-md border border-sidebar-border px-3 py-2 text-sm font-medium text-sidebar-foreground hover:bg-sidebar-accent"
           >
             {isConnected ? (
               <>
@@ -109,6 +112,9 @@ export function MobileNavSheet({
             )}
           </Link>
         </nav>
+        <div className="border-t border-sidebar-border p-3">
+          <ThemeToggle className="w-full" />
+        </div>
       </SheetContent>
     </Sheet>
   );
