@@ -3,7 +3,16 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ExternalLink, LogOut, Monitor, Moon, RefreshCw, ShieldAlert, Sun, Trash2 } from "lucide-react";
+import {
+  ExternalLink,
+  LogOut,
+  Monitor,
+  Moon,
+  RefreshCw,
+  ShieldAlert,
+  Sun,
+  Trash2,
+} from "lucide-react";
 import { signIn, signOut } from "@/lib/auth/client";
 import { useTheme, type ThemeMode } from "@/components/theme-provider";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -89,6 +98,12 @@ export function SettingsClient({ user, installations }: SettingsClientProps) {
     });
   }
 
+  async function handleSignOut() {
+    await signOut();
+    router.push("/sign-in");
+    router.refresh();
+  }
+
   async function handleDeleteAccount() {
     setDeleting(true);
     setBanner(null);
@@ -155,7 +170,11 @@ export function SettingsClient({ user, installations }: SettingsClientProps) {
                 className="min-h-11"
               />
             </div>
-            <Button type="submit" disabled={saving} className="min-h-11">
+            <Button
+              type="submit"
+              disabled={saving}
+              className="min-h-11 w-full sm:w-auto"
+            >
               {saving ? "Saving..." : "Save Profile"}
             </Button>
           </form>
@@ -170,10 +189,13 @@ export function SettingsClient({ user, installations }: SettingsClientProps) {
               Installations verified via your GitHub OAuth account.
             </CardDescription>
           </div>
-          <div className="flex flex-col gap-2 sm:flex-row">
+          <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
             <Link
               href="/setup/github"
-              className={cn(buttonVariants({ variant: "outline", size: "sm" }), "min-h-11")}
+              className={cn(
+                buttonVariants({ variant: "outline", size: "sm" }),
+                "min-h-11 w-full sm:w-auto",
+              )}
             >
               <RefreshCw className="mr-2 h-4 w-4" />
               Sync Installations
@@ -188,7 +210,7 @@ export function SettingsClient({ user, installations }: SettingsClientProps) {
                     variant: installations.length > 0 ? "outline" : "default",
                     size: "sm",
                   }),
-                  "min-h-11",
+                  "min-h-11 w-full sm:w-auto",
                 )}
               >
                 {installations.length > 0 ? "Add / Configure on GitHub" : "Install on GitHub"}
@@ -229,53 +251,55 @@ export function SettingsClient({ user, installations }: SettingsClientProps) {
         <CardHeader>
           <CardTitle className="text-lg">Preferences</CardTitle>
           <CardDescription>
-            Choose your appearance theme and session controls.
+            Choose your appearance theme.
           </CardDescription>
         </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="space-y-2">
-            <Label>Appearance Theme</Label>
-            <div className="grid grid-cols-3 gap-2 sm:max-w-sm">
-              {(
-                [
-                  { id: "light", label: "Light", icon: Sun },
-                  { id: "dark", label: "Dark", icon: Moon },
-                  { id: "system", label: "System", icon: Monitor },
-                ] as Array<{ id: ThemeMode; label: string; icon: typeof Sun }>
-              ).map((opt) => {
-                const Icon = opt.icon;
-                const active = theme === opt.id;
-                return (
-                  <Button
-                    key={opt.id}
-                    type="button"
-                    variant={active ? "default" : "outline"}
-                    onClick={() => setTheme(opt.id)}
-                    className="min-h-11 gap-2"
-                  >
-                    <Icon className="h-4 w-4" />
-                    <span>{opt.label}</span>
-                  </Button>
-                );
-              })}
-            </div>
+        <CardContent className="space-y-2">
+          <Label>Appearance Theme</Label>
+          <div className="grid grid-cols-3 gap-2 sm:max-w-sm">
+            {(
+              [
+                { id: "light", label: "Light", icon: Sun },
+                { id: "dark", label: "Dark", icon: Moon },
+                { id: "system", label: "System", icon: Monitor },
+              ] as Array<{ id: ThemeMode; label: string; icon: typeof Sun }>
+            ).map((opt) => {
+              const Icon = opt.icon;
+              const active = theme === opt.id;
+              return (
+                <Button
+                  key={opt.id}
+                  type="button"
+                  variant={active ? "default" : "outline"}
+                  onClick={() => setTheme(opt.id)}
+                  className="min-h-11 gap-2"
+                >
+                  <Icon className="h-4 w-4" />
+                  <span>{opt.label}</span>
+                </Button>
+              );
+            })}
           </div>
+        </CardContent>
+      </Card>
 
-          <div className="pt-1 md:hidden">
-            <Button
-              type="button"
-              variant="outline"
-              onClick={async () => {
-                await signOut();
-                router.push("/sign-in");
-                router.refresh();
-              }}
-              className="min-h-11 gap-2"
-            >
-              <LogOut className="h-4 w-4" />
-              Sign out
-            </Button>
-          </div>
+      <Card className="border-border bg-card">
+        <CardHeader>
+          <CardTitle className="text-lg">Session</CardTitle>
+          <CardDescription>
+            End your active MergeSentinel session on this device.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <Button
+            type="button"
+            variant="outline"
+            onClick={handleSignOut}
+            className="min-h-11 w-full gap-2 sm:w-auto"
+          >
+            <LogOut className="h-4 w-4" />
+            Sign out
+          </Button>
         </CardContent>
       </Card>
 
@@ -290,14 +314,21 @@ export function SettingsClient({ user, installations }: SettingsClientProps) {
           </CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col gap-3 sm:flex-row">
-          <Button variant="outline" onClick={handleReauth} className="min-h-11">
+          <Button
+            variant="outline"
+            onClick={handleReauth}
+            className="min-h-11 w-full sm:w-auto"
+          >
             Re-authenticate with GitHub
           </Button>
 
           <Dialog>
             <DialogTrigger
               render={
-                <Button variant="destructive" className="min-h-11" />
+                <Button
+                  variant="destructive"
+                  className="min-h-11 w-full sm:w-auto"
+                />
               }
             >
               <Trash2 className="mr-2 h-4 w-4" />
@@ -321,7 +352,7 @@ export function SettingsClient({ user, installations }: SettingsClientProps) {
                   variant="destructive"
                   disabled={deleting || confirmation !== "DELETE MY ACCOUNT"}
                   onClick={handleDeleteAccount}
-                  className="min-h-11"
+                  className="min-h-11 w-full sm:w-auto"
                 >
                   {deleting ? "Deleting..." : "Permanently Delete"}
                 </Button>

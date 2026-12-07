@@ -14,6 +14,7 @@ import { getPgPool } from "@/lib/db/client";
 import { getUserConnectionState } from "@/lib/db/nav-state";
 import { AppShell } from "@/components/layout/app-shell";
 import { BrandLogo } from "@/components/brand-logo";
+import { OverviewActions } from "@/components/overview/overview-actions";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { AnalysisStatusBadge, RiskBadge } from "@/components/status-badges";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -227,20 +228,7 @@ export default async function HomePage({
               30-day post-merge risk posture and pipeline health.
             </p>
           </div>
-          <div className="flex flex-col gap-2 sm:flex-row">
-            <Link
-              href="/repositories"
-              className={cn(buttonVariants({ variant: "outline" }), "min-h-11")}
-            >
-              Manage Repositories
-            </Link>
-            <Link
-              href="/reports"
-              className={cn(buttonVariants({ variant: "default" }), "min-h-11")}
-            >
-              Browse Reports
-            </Link>
-          </div>
+          <OverviewActions />
         </div>
 
         {authError && (
@@ -337,45 +325,45 @@ export default async function HomePage({
           </div>
         )}
 
-        {/* 30-Day Summary Metric Cards */}
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        {/* 30-Day Summary Metric Cards (2x2 on mobile) */}
+        <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
           <Card className="border-border bg-card">
-            <CardHeader className="flex flex-row items-center justify-between pb-2">
-              <CardDescription>Watched Repos</CardDescription>
-              <FolderGit2 className="h-4 w-4 text-muted-foreground" />
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 p-3 pb-1 sm:p-6 sm:pb-2">
+              <CardDescription className="text-xs sm:text-sm">Watched Repos</CardDescription>
+              <FolderGit2 className="h-4 w-4 shrink-0 text-muted-foreground" />
             </CardHeader>
-            <CardContent>
-              <p className="text-3xl font-semibold">{metrics.watched_repos}</p>
+            <CardContent className="p-3 pt-0 sm:p-6 sm:pt-0">
+              <p className="text-2xl font-semibold sm:text-3xl">{metrics.watched_repos}</p>
             </CardContent>
           </Card>
 
           <Card className="border-border bg-card">
-            <CardHeader className="flex flex-row items-center justify-between pb-2">
-              <CardDescription>Reports (30d)</CardDescription>
-              <CheckCircle2 className="h-4 w-4 text-muted-foreground" />
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 p-3 pb-1 sm:p-6 sm:pb-2">
+              <CardDescription className="text-xs sm:text-sm">Reports (30d)</CardDescription>
+              <CheckCircle2 className="h-4 w-4 shrink-0 text-muted-foreground" />
             </CardHeader>
-            <CardContent>
-              <p className="text-3xl font-semibold">{metrics.reports_30d}</p>
+            <CardContent className="p-3 pt-0 sm:p-6 sm:pt-0">
+              <p className="text-2xl font-semibold sm:text-3xl">{metrics.reports_30d}</p>
             </CardContent>
           </Card>
 
           <Card className="border-border bg-card">
-            <CardHeader className="flex flex-row items-center justify-between pb-2">
-              <CardDescription>High / Critical (30d)</CardDescription>
-              <AlertTriangle className="h-4 w-4 text-muted-foreground" />
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 p-3 pb-1 sm:p-6 sm:pb-2">
+              <CardDescription className="text-xs sm:text-sm">High / Critical (30d)</CardDescription>
+              <AlertTriangle className="h-4 w-4 shrink-0 text-muted-foreground" />
             </CardHeader>
-            <CardContent>
-              <p className="text-3xl font-semibold">{metrics.high_risk_30d}</p>
+            <CardContent className="p-3 pt-0 sm:p-6 sm:pt-0">
+              <p className="text-2xl font-semibold sm:text-3xl">{metrics.high_risk_30d}</p>
             </CardContent>
           </Card>
 
           <Card className="border-border bg-card">
-            <CardHeader className="flex flex-row items-center justify-between pb-2">
-              <CardDescription>Delayed / Failed</CardDescription>
-              <Clock className="h-4 w-4 text-muted-foreground" />
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 p-3 pb-1 sm:p-6 sm:pb-2">
+              <CardDescription className="text-xs sm:text-sm">Delayed / Failed</CardDescription>
+              <Clock className="h-4 w-4 shrink-0 text-muted-foreground" />
             </CardHeader>
-            <CardContent>
-              <p className="text-3xl font-semibold">{metrics.delayed_or_failed_30d}</p>
+            <CardContent className="p-3 pt-0 sm:p-6 sm:pt-0">
+              <p className="text-2xl font-semibold sm:text-3xl">{metrics.delayed_or_failed_30d}</p>
             </CardContent>
           </Card>
         </div>
