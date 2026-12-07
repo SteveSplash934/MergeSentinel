@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="public/logo.png" alt="MergeSentinel Logo" width="180" />
+</p>
+
 # MergeSentinel
 
 **Post-merge GitHub risk watchdog and stakeholder-facing release translator** for startup founders, engineering leads, and small/midsize teams shipping quickly without dedicated QA or release managers.
