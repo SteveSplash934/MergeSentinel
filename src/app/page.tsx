@@ -1,12 +1,324 @@
-export default function HomePage() {
+import Link from "next/link";
+import {
+  AlertTriangle,
+  ArrowRight,
+  CheckCircle2,
+  Clock,
+  FolderGit2,
+  MailWarning,
+  ShieldCheck,
+} from "lucide-react";
+import { getOptionalSession } from "@/lib/auth/session";
+import { getPgPool } from "@/lib/db/client";
+import { AppShell } from "@/components/layout/app-shell";
+import { AnalysisStatusBadge, RiskBadge } from "@/components/status-badges";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { buttonVariants } from "@/components/ui/button";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { cn } from "@/lib/utils";
+
+export const dynamic = "force-dynamic";
+
+export default async function HomePage() {
+  const session = await getOptionalSession();
+
+  if (!session) {
+    return (
+      <main className="flex min-h-screen flex-col items-center justify-center bg-background p-4 text-foreground">
+        <div className="w-full max-w-2xl space-y-6 rounded-xl border border-border bg-card p-6 shadow-sm sm:p-8">
+          <div className="flex items-center gap-2 text-primary">
+            <ShieldCheck className="h-6 w-6" />
+            <span className="text-sm font-semibold uppercase tracking-wider">
+              MergeSentinel
+            </span>
+          </div>
+          <div className="space-y-2">
+            <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">
+              Post-merge risk triage and plain-English release briefs
+            </h1>
+            <p className="text-sm text-muted-foreground sm:text-base">
+              Catch silent breaking changes, unsafe DB migrations, auth regressions, and config drift immediately after merge—and keep stakeholders aligned without PR comment noise.
+            </p>
+          </div>
+          <div className="grid gap-3 sm:grid-cols-3">
+            <div className="rounded-lg border border-border bg-background p-3">
+              <p className="text-xs font-semibold uppercase text-muted-foreground">
+                6 Risk Categories
+              </p>
+              <p className="mt-1 text-sm">
+                API breaks, migrations, config drift, auth, security, runtime deps.
+              </p>
+            </div>
+            <div className="rounded-lg border border-border bg-background p-3">
+              <p className="text-xs font-semibold uppercase text-muted-foreground">
+                Durable Pipeline
+              </p>
+              <p className="mt-1 text-sm">
+                Signed webhooks, SQS + DLQ, DynamoDB circuit breakers, Amazon Bedrock.
+              </p>
+            </div>
+            <div className="rounded-lg border border-border bg-background p-3">
+              <p className="text-xs font-semibold uppercase text-muted-foreground">
+                Threshold Digests
+              </p>
+              <p className="mt-1 text-sm">
+                Resend release briefs gated by per-repo severity preferences.
+              </p>
+            </div>
+          </div>
+          <div className="flex flex-col gap-3 sm:flex-row">
+            <Link
+              href="/sign-in"
+              className={cn(
+                buttonVariants({ variant: "default" }),
+                "min-h-11 bg-primary text-primary-foreground",
+              )}
+            >
+              Sign in with GitHub
+              <ArrowRight className="ml-2 h-4 w-4" />
+            </Link>
+          </div>
+        </div>
+      </main>
+    );
+  }
+
+  const pool = getPgPool();
+  const userId = session.user.id;
+
+  const [metricsRes, recentAlertsRes, failedDeliveriesRes] = await Promise.all([
+    pool.query<{
+      watched_repos: string;
+      reports_30d: string;
+      high_risk_30d: string;
+      delayed_or_failed_30d: string;
+    }>(
+      `SELECT
+         (SELECT count(*)::text FROM public.user_repo_subscriptions
+          WHERE user_id = $1 AND enabled = true AND status = 'active') AS watched_repos,
+         (SELECT count(*)::text FROM public.pr_reports pr
+          JOIN public.canonical_prs cp ON cp.id = pr.canonical_pr_id
+          WHERE pr.is_latest = true
+            AND cp.lifecycle_state <> 'purged'
+            AND pr.created_at >= now() - interval '30 days'
+            AND (
+              EXISTS (SELECT 1 FROM public.user_repo_subscriptions urs WHERE urs.canonical_repo_id = cp.canonical_repo_id AND urs.user_id = $1 AND urs.enabled = true AND urs.status = 'active')
+              OR EXISTS (SELECT 1 FROM public.user_report_access ura WHERE ura.canonical_pr_id = cp.id AND ura.user_id = $1)
+            )) AS reports_30d,
+         (SELECT count(*)::text FROM public.pr_reports pr
+          JOIN public.canonical_prs cp ON cp.id = pr.canonical_pr_id
+          WHERE pr.is_latest = true
+            AND cp.lifecycle_state <> 'purged'
+            AND pr.overall_risk IN ('High', 'Critical')
+            AND pr.created_at >= now() - interval '30 days'
+            AND (
+              EXISTS (SELECT 1 FROM public.user_repo_subscriptions urs WHERE urs.canonical_repo_id = cp.canonical_repo_id AND urs.user_id = $1 AND urs.enabled = true AND urs.status = 'active')
+              OR EXISTS (SELECT 1 FROM public.user_report_access ura WHERE ura.canonical_pr_id = cp.id AND ura.user_id = $1)
+            )) AS high_risk_30d,
+         (SELECT count(*)::text FROM public.pr_reports pr
+          JOIN public.canonical_prs cp ON cp.id = pr.canonical_pr_id
+          WHERE pr.is_latest = true
+            AND cp.lifecycle_state <> 'purged'
+            AND pr.status IN ('delayed', 'failed')
+            AND pr.created_at >= now() - interval '30 days'
+            AND (
+              EXISTS (SELECT 1 FROM public.user_repo_subscriptions urs WHERE urs.canonical_repo_id = cp.canonical_repo_id AND urs.user_id = $1 AND urs.enabled = true AND urs.status = 'active')
+              OR EXISTS (SELECT 1 FROM public.user_report_access ura WHERE ura.canonical_pr_id = cp.id AND ura.user_id = $1)
+            )) AS delayed_or_failed_30d`,
+      [userId],
+    ),
+    pool.query<{
+      report_id: string;
+      repo_full_name: string;
+      pr_number: number;
+      title: string;
+      status: string;
+      overall_risk: string | null;
+      created_at: string;
+    }>(
+      `SELECT
+         pr.id AS report_id,
+         gr.full_name AS repo_full_name,
+         cp.pr_number,
+         cp.title,
+         pr.status,
+         pr.overall_risk,
+         pr.created_at
+       FROM public.pr_reports pr
+       JOIN public.canonical_prs cp ON cp.id = pr.canonical_pr_id
+       JOIN public.github_repositories gr ON gr.id = cp.canonical_repo_id
+       WHERE pr.is_latest = true
+         AND cp.lifecycle_state <> 'purged'
+         AND (
+           EXISTS (SELECT 1 FROM public.user_repo_subscriptions urs WHERE urs.canonical_repo_id = cp.canonical_repo_id AND urs.user_id = $1 AND urs.enabled = true AND urs.status = 'active')
+           OR EXISTS (SELECT 1 FROM public.user_report_access ura WHERE ura.canonical_pr_id = cp.id AND ura.user_id = $1)
+         )
+       ORDER BY pr.created_at DESC, pr.id DESC
+       LIMIT 6`,
+      [userId],
+    ),
+    pool.query<{ cnt: string }>(
+      `SELECT count(*)::text AS cnt
+       FROM public.report_deliveries rd
+       WHERE rd.recipient_user_id = $1
+         AND rd.status = 'failed'`,
+      [userId],
+    ),
+  ]);
+
+  const metrics = metricsRes.rows[0] ?? {
+    watched_repos: "0",
+    reports_30d: "0",
+    high_risk_30d: "0",
+    delayed_or_failed_30d: "0",
+  };
+  const failedEmailCount = Number(failedDeliveriesRes.rows[0]?.cnt ?? "0");
+  const delayedOrFailedCount = Number(metrics.delayed_or_failed_30d);
+
   return (
-    <main className="flex min-h-screen flex-col items-center justify-center bg-background p-6 text-foreground">
-      <div className="max-w-xl rounded-lg border border-border bg-card p-6 text-center shadow-sm">
-        <h1 className="text-2xl font-semibold tracking-tight">MergeSentinel</h1>
-        <p className="mt-2 text-sm text-muted-foreground">
-          Post-merge GitHub risk watchdog and stakeholder release translator.
-        </p>
+    <AppShell user={session.user}>
+      <div className="space-y-6">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <h1 className="text-2xl font-semibold tracking-tight">Overview</h1>
+            <p className="text-sm text-muted-foreground">
+              30-day post-merge risk posture and pipeline health.
+            </p>
+          </div>
+          <div className="flex flex-col gap-2 sm:flex-row">
+            <Link
+              href="/repositories"
+              className={cn(buttonVariants({ variant: "outline" }), "min-h-11")}
+            >
+              Manage Repositories
+            </Link>
+            <Link
+              href="/reports"
+              className={cn(buttonVariants({ variant: "default" }), "min-h-11")}
+            >
+              Browse Reports
+            </Link>
+          </div>
+        </div>
+
+        {(delayedOrFailedCount > 0 || failedEmailCount > 0) && (
+          <div className="space-y-3">
+            {delayedOrFailedCount > 0 && (
+              <Alert variant="destructive">
+                <AlertTriangle className="h-4 w-4" />
+                <AlertTitle>Analysis Attention Needed</AlertTitle>
+                <AlertDescription>
+                  {delayedOrFailedCount} merged PR report(s) in the last 30 days are delayed or failed. Review status and rerun eligible reports from{" "}
+                  <Link href="/reports?status=failed" className="underline">
+                    Reports
+                  </Link>
+                  .
+                </AlertDescription>
+              </Alert>
+            )}
+            {failedEmailCount > 0 && (
+              <Alert>
+                <MailWarning className="h-4 w-4" />
+                <AlertTitle>Email Delivery Failures</AlertTitle>
+                <AlertDescription>
+                  {failedEmailCount} release brief email delivery attempt(s) failed. Report data remains intact in your dashboard.
+                </AlertDescription>
+              </Alert>
+            )}
+          </div>
+        )}
+
+        {/* 30-Day Summary Metric Cards */}
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <Card className="border-border bg-card">
+            <CardHeader className="flex flex-row items-center justify-between pb-2">
+              <CardDescription>Watched Repos</CardDescription>
+              <FolderGit2 className="h-4 w-4 text-muted-foreground" />
+            </CardHeader>
+            <CardContent>
+              <p className="text-3xl font-semibold">{metrics.watched_repos}</p>
+            </CardContent>
+          </Card>
+
+          <Card className="border-border bg-card">
+            <CardHeader className="flex flex-row items-center justify-between pb-2">
+              <CardDescription>Reports (30d)</CardDescription>
+              <CheckCircle2 className="h-4 w-4 text-muted-foreground" />
+            </CardHeader>
+            <CardContent>
+              <p className="text-3xl font-semibold">{metrics.reports_30d}</p>
+            </CardContent>
+          </Card>
+
+          <Card className="border-border bg-card">
+            <CardHeader className="flex flex-row items-center justify-between pb-2">
+              <CardDescription>High / Critical (30d)</CardDescription>
+              <AlertTriangle className="h-4 w-4 text-muted-foreground" />
+            </CardHeader>
+            <CardContent>
+              <p className="text-3xl font-semibold">{metrics.high_risk_30d}</p>
+            </CardContent>
+          </Card>
+
+          <Card className="border-border bg-card">
+            <CardHeader className="flex flex-row items-center justify-between pb-2">
+              <CardDescription>Delayed / Failed</CardDescription>
+              <Clock className="h-4 w-4 text-muted-foreground" />
+            </CardHeader>
+            <CardContent>
+              <p className="text-3xl font-semibold">{metrics.delayed_or_failed_30d}</p>
+            </CardContent>
+          </Card>
+        </div>
+
+        {/* Recent Reports */}
+        <Card className="border-border bg-card">
+          <CardHeader>
+            <CardTitle className="text-lg">Recent Merged PR Reports</CardTitle>
+            <CardDescription>
+              Latest post-merge risk evaluations across your watched repositories.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            {recentAlertsRes.rows.length === 0 ? (
+              <div className="rounded-lg border border-dashed border-border p-6 text-center text-sm text-muted-foreground">
+                No reports yet.{" "}
+                <Link href="/setup/github" className="text-primary underline">
+                  Connect a GitHub App installation
+                </Link>{" "}
+                and enable monitoring on a repository to begin.
+              </div>
+            ) : (
+              <div className="space-y-3">
+                {recentAlertsRes.rows.map((item) => (
+                  <Link
+                    key={item.report_id}
+                    href={`/reports/${item.report_id}`}
+                    className="flex min-h-11 flex-col justify-between gap-2 rounded-lg border border-border bg-background p-4 transition-colors hover:bg-muted/40 sm:flex-row sm:items-center"
+                  >
+                    <div className="min-w-0 space-y-1">
+                      <p className="break-all text-xs font-mono text-muted-foreground">
+                        {item.repo_full_name} #{item.pr_number}
+                      </p>
+                      <p className="font-medium text-foreground">{item.title}</p>
+                    </div>
+                    <div className="flex shrink-0 items-center gap-2">
+                      <AnalysisStatusBadge status={item.status} />
+                      <RiskBadge risk={item.overall_risk} />
+                    </div>
+                  </Link>
+                ))}
+              </div>
+            )}
+          </CardContent>
+        </Card>
       </div>
-    </main>
+    </AppShell>
   );
 }
