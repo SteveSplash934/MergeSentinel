@@ -78,7 +78,7 @@
 - [x] **Task 4.3 (`feat/dashboard-repos-reports`):** Build **Repositories** (sync button, monitoring toggle, email enablement, `min_risk_level`, registered-user recipient selector), **Reports** (URL-synced `flex-col sm:flex-row` filters, keyset pagination, `partial` badges), and **Report Detail** (6 risk categories, severity badges, `uncertain` markers, stakeholder release notes, immutable version switcher with `Latest` badge, admin-gated Rerun button, delivery status table, `break-all` paths/SHAs/trace IDs).
   - **Files:** `src/app/(dashboard)/repositories/page.tsx`, `src/app/(dashboard)/reports/page.tsx`, `src/app/(dashboard)/reports/[reportId]/page.tsx`, `src/components/reports/*.tsx`, `src/components/repos/*.tsx`.
   - **Checks:** `bunx tsc --noEmit`, `bun run build`, verify at `375px` viewport.
-- [ ] **Task 4.4 (`feat/dashboard-activity-settings`):** Build **Activity / Audit Log** (scoped events, keyset pagination) and **Account Settings** (connected GitHub installations, disconnect, fresh re-auth + `DELETE MY ACCOUNT` confirmation modal).
+- [x] **Task 4.4 (`feat/dashboard-activity-settings`):** Build **Activity / Audit Log** (scoped events, keyset pagination) and **Account Settings** (connected GitHub installations, disconnect, fresh re-auth + `DELETE MY ACCOUNT` confirmation modal).
   - **Files:** `src/app/(dashboard)/activity/page.tsx`, `src/app/(dashboard)/settings/page.tsx`.
   - **Checks:** `bunx tsc --noEmit`, `bun run build`, verify at `375px` viewport.
 
