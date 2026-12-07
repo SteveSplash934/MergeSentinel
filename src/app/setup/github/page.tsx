@@ -3,7 +3,9 @@
 import { Suspense, useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { CheckCircle2, AlertTriangle, RefreshCw, ShieldCheck, ExternalLink } from "lucide-react";
+import { CheckCircle2, AlertTriangle, RefreshCw, ExternalLink } from "lucide-react";
+import { BrandLogo } from "@/components/brand-logo";
+import { ThemeToggle } from "@/components/theme-toggle";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import {
@@ -109,11 +111,9 @@ function GitHubSetupContent() {
     <main className="flex min-h-screen items-center justify-center bg-background p-4 text-foreground">
       <Card className="w-full max-w-lg border-border bg-card">
         <CardHeader>
-          <div className="flex items-center gap-2 text-primary">
-            <ShieldCheck className="h-5 w-5" />
-            <span className="text-xs font-semibold uppercase tracking-wider">
-              GitHub App Connection
-            </span>
+          <div className="flex items-center justify-between gap-2">
+            <BrandLogo />
+            <ThemeToggle compact />
           </div>
           <CardTitle className="mt-2 text-xl">
             Verify &amp; Sync GitHub App Installation
