@@ -5,6 +5,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   ExternalLink,
+  Eye,
+  EyeOff,
   LogOut,
   Monitor,
   Moon,
@@ -53,10 +55,23 @@ interface SettingsClientProps {
   }>;
 }
 
+function maskEmail(email: string): string {
+  const atIdx = email.indexOf("@");
+  if (atIdx <= 0) {
+    return "•".repeat(Math.max(email.length, 6));
+  }
+  const local = email.slice(0, atIdx);
+  const domain = email.slice(atIdx);
+  const visibleCount = local.length <= 2 ? 1 : 2;
+  const maskedCount = Math.max(local.length - visibleCount, 4);
+  return `${local.slice(0, visibleCount)}${"•".repeat(maskedCount)}${domain}`;
+}
+
 export function SettingsClient({ user, installations }: SettingsClientProps) {
   const router = useRouter();
   const { theme, setTheme } = useTheme();
   const [name, setName] = useState(user.name);
+  const [showEmail, setShowEmail] = useState(false);
   const [saving, setSaving] = useState(false);
   const [confirmation, setConfirmation] = useState("");
   const [deleting, setDeleting] = useState(false);
@@ -159,7 +174,26 @@ export function SettingsClient({ user, installations }: SettingsClientProps) {
           <form onSubmit={saveProfile} className="space-y-4">
             <div className="space-y-1.5">
               <Label htmlFor="acct-email">Email</Label>
-              <Input id="acct-email" value={user.email} disabled className="min-h-11" />
+              <div className="relative">
+                <Input
+                  id="acct-email"
+                  value={showEmail ? user.email : maskEmail(user.email)}
+                  disabled
+                  className="min-h-11 pr-11"
+                />
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon-sm"
+                  onClick={() => setShowEmail((prev) => !prev)}
+                  aria-label={showEmail ? "Mask email address" : "Show email address"}
+                  aria-pressed={showEmail}
+                  title={showEmail ? "Mask email address" : "Show email address"}
+                  className="absolute top-1/2 right-1.5 h-8 w-8 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                >
+                  {showEmail ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                </Button>
+              </div>
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="acct-name">Display Name</Label>

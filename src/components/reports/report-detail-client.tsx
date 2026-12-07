@@ -132,40 +132,57 @@ export function ReportDetailClient({
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-        <div className="min-w-0 space-y-1">
-          <p className="break-all font-mono text-xs text-muted-foreground">
+      <div className="rounded-xl border border-border bg-card p-4 sm:p-5">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/60 pb-3">
+          <p className="min-w-0 break-all font-mono text-xs text-muted-foreground">
             {report.repoFullName} · PR #{report.prNumber} · {report.baseBranch} ← {report.headBranch}
           </p>
-          <h1 className="text-xl font-semibold tracking-tight sm:text-2xl">
-            {report.title}
-          </h1>
-          <p className="break-all font-mono text-xs text-muted-foreground">
-            SHA: {report.headSha} · Author: {report.authorLogin}
-          </p>
+          <div className="flex shrink-0 items-center gap-2">
+            <AnalysisStatusBadge status={report.status} />
+            <RiskBadge risk={report.overallRisk} />
+          </div>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <AnalysisStatusBadge status={report.status} />
-          <RiskBadge risk={report.overallRisk} />
-          <a
-            href={report.htmlUrl}
-            target="_blank"
-            rel="noreferrer"
-            className={cn(buttonVariants({ variant: "outline", size: "sm" }), "min-h-11")}
+
+        <div className="mt-3 flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
+          <div className="min-w-0 flex-1 space-y-1.5">
+            <h1 className="text-xl font-semibold tracking-tight sm:text-2xl">
+              {report.title}
+            </h1>
+            <p className="break-all font-mono text-xs text-muted-foreground">
+              SHA: {report.headSha} · Author: {report.authorLogin}
+            </p>
+          </div>
+
+          <div
+            className={cn(
+              "grid shrink-0 gap-2 sm:flex sm:items-center",
+              canRerun ? "grid-cols-2" : "grid-cols-1",
+            )}
           >
-            GitHub PR
-            <ExternalLink className="ml-2 h-4 w-4" />
-          </a>
-          {canRerun && (
-            <Button
-              onClick={handleRerun}
-              disabled={rerunning || inFlight}
-              className="min-h-11"
+            <a
+              href={report.htmlUrl}
+              target="_blank"
+              rel="noreferrer"
+              className={cn(
+                buttonVariants({ variant: "outline", size: "sm" }),
+                "min-h-10 w-full justify-center whitespace-nowrap sm:w-auto",
+              )}
             >
-              <RefreshCw className={`mr-2 h-4 w-4 ${rerunning ? "animate-spin" : ""}`} />
-              {rerunning ? "Queuing..." : "Rerun Analysis"}
-            </Button>
-          )}
+              GitHub PR
+              <ExternalLink className="ml-2 h-4 w-4" />
+            </a>
+            {canRerun && (
+              <Button
+                onClick={handleRerun}
+                disabled={rerunning || inFlight}
+                size="sm"
+                className="min-h-10 w-full justify-center whitespace-nowrap sm:w-auto"
+              >
+                <RefreshCw className={`mr-2 h-4 w-4 ${rerunning ? "animate-spin" : ""}`} />
+                {rerunning ? "Queuing..." : "Rerun Analysis"}
+              </Button>
+            )}
+          </div>
         </div>
       </div>
 
@@ -181,7 +198,7 @@ export function ReportDetailClient({
                 variant: v.id === report.id ? "default" : "outline",
                 size: "sm",
               }),
-              "min-h-11 gap-1.5",
+              "min-h-9 gap-1.5",
             )}
           >
             <span>v{v.version}</span>
