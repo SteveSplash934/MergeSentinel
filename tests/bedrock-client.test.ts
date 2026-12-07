@@ -61,17 +61,26 @@ describe("Bedrock client diagnostics and retry strategy", () => {
   const prevPrimary = process.env.BEDROCK_MODEL_ID;
   const prevFallback = process.env.BEDROCK_FALLBACK_MODEL_ID;
   const prevRegion = process.env.AWS_REGION;
+  const prevLlmKey = process.env.LLM_FALLBACK_API_KEY;
+  const prevLlmBase = process.env.LLM_FALLBACK_BASE_URL;
+  const prevLlmModel = process.env.LLM_FALLBACK_MODEL;
 
   beforeEach(() => {
     process.env.AWS_REGION = "us-east-2";
     process.env.BEDROCK_MODEL_ID = "global.anthropic.claude-haiku-5-5";
     process.env.BEDROCK_FALLBACK_MODEL_ID = "us.amazon.nova-lite-v1:0";
+    delete process.env.LLM_FALLBACK_API_KEY;
+    delete process.env.LLM_FALLBACK_BASE_URL;
+    delete process.env.LLM_FALLBACK_MODEL;
   });
 
   afterEach(() => {
     process.env.BEDROCK_MODEL_ID = prevPrimary;
     process.env.BEDROCK_FALLBACK_MODEL_ID = prevFallback;
     process.env.AWS_REGION = prevRegion;
+    process.env.LLM_FALLBACK_API_KEY = prevLlmKey;
+    process.env.LLM_FALLBACK_BASE_URL = prevLlmBase;
+    process.env.LLM_FALLBACK_MODEL = prevLlmModel;
   });
 
   it("skips duplicate primary retry on ValidationException and falls back immediately", async () => {
@@ -241,5 +250,177 @@ describe("Bedrock client diagnostics and retry strategy", () => {
     const bedrockErr = caught as BedrockAnalysisError;
     expect(bedrockErr.diagnosticCode).toBe("BEDROCK_CIRCUIT_OPEN");
     expect(bedrockErr.errorType).toBe("CircuitOpenError");
+  });
+
+  it("routes XML-delimited prompt to OpenAI-compatible fallback on BEDROCK_NOT_AUTHORIZED", async () => {
+    process.env.LLM_FALLBACK_API_KEY = "test-fallback-key";
+    process.env.LLM_FALLBACK_BASE_URL = "https://openrouter.ai/api/v1/";
+    process.env.LLM_FALLBACK_MODEL = "openai/gpt-4o-mini";
+
+    const client: BedrockSender = {
+      async send() {
+        const err = new Error("Operation not allowed");
+        err.name = "ValidationException";
+        throw err;
+      },
+    };
+
+    let requestedUrl = "";
+    let requestedAuth = "";
+    let requestedBody: {
+      model?: string;
+      messages?: Array<{ role: string; content: string }>;
+    } = {};
+    const mockFetch = (async (url: string | URL | Request, init?: RequestInit) => {
+      requestedUrl = String(url);
+      requestedAuth =
+        (init?.headers as Record<string, string> | undefined)?.Authorization ?? "";
+      requestedBody = JSON.parse(String(init?.body ?? "{}")) as {
+        model?: string;
+        messages?: Array<{ role: string; content: string }>;
+      };
+      return new Response(
+        JSON.stringify({
+          choices: [{ message: { content: validModelJson } }],
+          usage: { prompt_tokens: 150, completion_tokens: 90 },
+        }),
+        { status: 200, headers: { "Content-Type": "application/json" } },
+      );
+    }) as typeof fetch;
+
+    const result = await analyzeDiffWithBedrock(
+      sampleInput,
+      makeMemoryBreaker(),
+      client,
+      { traceId: "11111111-1111-4111-8111-111111111111", fetchImpl: mockFetch },
+    );
+
+    expect(requestedUrl).toBe("https://openrouter.ai/api/v1/chat/completions");
+    expect(requestedAuth).toBe("Bearer test-fallback-key");
+    expect(requestedBody.model).toBe("openai/gpt-4o-mini");
+    const messages = requestedBody.messages;
+    expect(messages?.[1]?.content).toContain("<untrusted_pr_metadata>");
+    expect(messages?.[1]?.content).toContain("<untrusted_diff>");
+    expect(result.provider).toBe("openrouter.ai");
+    expect(result.modelId).toBe("openai/gpt-4o-mini");
+    expect(result.inputTokens).toBe(150);
+    expect(result.outputTokens).toBe(90);
+    expect(result.payload.overall_risk).toBe("High");
+  });
+
+  it("enforces structured schema and zero-code-excerpt validation on OpenAI-compatible fallback responses", async () => {
+    process.env.LLM_FALLBACK_API_KEY = "test-fallback-key";
+    process.env.LLM_FALLBACK_BASE_URL = "https://api.groq.com/openai/v1";
+    process.env.LLM_FALLBACK_MODEL = "llama-3.3-70b-versatile";
+
+    const client: BedrockSender = {
+      async send() {
+        const err = new Error("Model missing");
+        err.name = "ResourceNotFoundException";
+        throw err;
+      },
+    };
+
+    const unsafePayload = JSON.stringify({
+      ...JSON.parse(validModelJson),
+      plain_english_summary: "Removed ```const token = 1``` check",
+    });
+
+    const mockFetch = (async () =>
+      new Response(
+        JSON.stringify({
+          choices: [{ message: { content: unsafePayload } }],
+          usage: { prompt_tokens: 50, completion_tokens: 20 },
+        }),
+        { status: 200, headers: { "Content-Type": "application/json" } },
+      )) as unknown as typeof fetch;
+
+    let caught: unknown;
+    try {
+      await analyzeDiffWithBedrock(sampleInput, makeMemoryBreaker(), client, {
+        traceId: "22222222-2222-4222-8222-222222222222",
+        fetchImpl: mockFetch,
+      });
+    } catch (err) {
+      caught = err;
+    }
+
+    expect(caught).toBeInstanceOf(BedrockAnalysisError);
+    const bedrockErr = caught as BedrockAnalysisError;
+    expect(bedrockErr.diagnosticCode).toBe("BEDROCK_SCHEMA_INVALID");
+    expect(bedrockErr.errorType).toBe("SchemaValidationError");
+    expect(bedrockErr.modelId).toBe("llama-3.3-70b-versatile");
+  });
+
+  it("also triggers OpenAI-compatible fallback when Bedrock fallback hits ThrottlingException (daily token cap)", async () => {
+    process.env.LLM_FALLBACK_API_KEY = "test-fallback-key";
+    process.env.LLM_FALLBACK_BASE_URL = "https://generativelanguage.googleapis.com/v1beta/openai";
+    process.env.LLM_FALLBACK_MODEL = "gemini-2.5-flash";
+
+    const client: BedrockSender = {
+      async send(command: ConverseCommand) {
+        const err = new Error(
+          command.input.modelId === "us.amazon.nova-lite-v1:0"
+            ? "Too many tokens per day"
+            : "Model not available",
+        );
+        err.name =
+          command.input.modelId === "us.amazon.nova-lite-v1:0"
+            ? "ThrottlingException"
+            : "AccessDeniedException";
+        throw err;
+      },
+    };
+
+    const mockFetch = (async () =>
+      new Response(
+        JSON.stringify({
+          choices: [{ message: { content: validModelJson } }],
+          usage: { prompt_tokens: 100, completion_tokens: 60 },
+        }),
+        { status: 200, headers: { "Content-Type": "application/json" } },
+      )) as unknown as typeof fetch;
+
+    const result = await analyzeDiffWithBedrock(sampleInput, makeMemoryBreaker(), client, {
+      traceId: "33333333-3333-4333-8333-333333333333",
+      fetchImpl: mockFetch,
+    });
+
+    expect(result.provider).toBe("generativelanguage.googleapis.com");
+    expect(result.modelId).toBe("gemini-2.5-flash");
+  });
+
+  it("does not invoke OpenAI-compatible fallback when LLM_FALLBACK_API_KEY is unset", async () => {
+    process.env.LLM_FALLBACK_BASE_URL = "https://openrouter.ai/api/v1";
+    process.env.LLM_FALLBACK_MODEL = "openai/gpt-4o-mini";
+
+    const client: BedrockSender = {
+      async send() {
+        const err = new Error("Operation not allowed");
+        err.name = "AccessDeniedException";
+        throw err;
+      },
+    };
+
+    let fetchCalled = false;
+    const mockFetch = (async () => {
+      fetchCalled = true;
+      return new Response("{}", { status: 200 });
+    }) as unknown as typeof fetch;
+
+    let caught: unknown;
+    try {
+      await analyzeDiffWithBedrock(sampleInput, makeMemoryBreaker(), client, {
+        fetchImpl: mockFetch,
+      });
+    } catch (err) {
+      caught = err;
+    }
+
+    expect(fetchCalled).toBe(false);
+    expect(caught).toBeInstanceOf(BedrockAnalysisError);
+    expect((caught as BedrockAnalysisError).diagnosticCode).toBe(
+      "BEDROCK_NOT_AUTHORIZED",
+    );
   });
 });

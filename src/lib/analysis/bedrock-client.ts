@@ -4,6 +4,7 @@ import {
   type ConverseCommandOutput,
 } from "@aws-sdk/client-bedrock-runtime";
 import { AppError } from "@/lib/api/errors";
+import { logSanitized } from "@/lib/api/logger";
 import { CircuitBreaker } from "@/lib/aws/circuit-breaker";
 import { publishMetric } from "@/lib/aws/metrics";
 import { requireEnvVar } from "@/lib/env";
@@ -154,6 +155,223 @@ export interface BedrockAnalysisResult {
   modelId: string;
   inputTokens: number;
   outputTokens: number;
+  provider: string;
+}
+
+export interface AnalyzeDiffOptions {
+  traceId?: string;
+  fetchImpl?: typeof fetch;
+  fallbackTimeoutMs?: number;
+}
+
+interface OpenAiChatCompletionsResponse {
+  choices?: Array<{
+    message?: {
+      content?: string | Array<{ type?: string; text?: string }>;
+    };
+  }>;
+  usage?: {
+    prompt_tokens?: number;
+    completion_tokens?: number;
+  };
+}
+
+function getSafeHost(baseUrl: string): string {
+  try {
+    return new URL(baseUrl).hostname || "openai-compatible";
+  } catch {
+    return "openai-compatible";
+  }
+}
+
+async function finalizeValidatedResponse(
+  rawText: string,
+  inputTokens: number,
+  outputTokens: number,
+  modelId: string,
+  input: PromptBuildInput,
+  provider: string,
+): Promise<{ ok: true; result: BedrockAnalysisResult } | { ok: false; failure: ClassifiedBedrockFailure }> {
+  const parsedJson = extractJsonText(rawText);
+  const validation = validateStructuredReport(
+    parsedJson,
+    input.analyzedPaths,
+    input.schemaVersion,
+  );
+
+  if (validation.ok) {
+    await publishMetric("BedrockInputTokens", inputTokens, "Count").catch(
+      () => undefined,
+    );
+    await publishMetric("BedrockOutputTokens", outputTokens, "Count").catch(
+      () => undefined,
+    );
+    return {
+      ok: true,
+      result: {
+        payload: validation.data,
+        modelId,
+        inputTokens,
+        outputTokens,
+        provider,
+      },
+    };
+  }
+
+  return {
+    ok: false,
+    failure: {
+      diagnosticCode: "BEDROCK_SCHEMA_INVALID",
+      errorType: "SchemaValidationError",
+      retrySameModel: true,
+      tryFallback: true,
+      detail: validation.reason,
+    },
+  };
+}
+
+async function invokeOpenAiCompatibleFallback(
+  input: PromptBuildInput,
+  options?: AnalyzeDiffOptions,
+): Promise<BedrockAnalysisResult> {
+  const apiKey = process.env.LLM_FALLBACK_API_KEY?.trim();
+  const baseUrl = process.env.LLM_FALLBACK_BASE_URL?.trim();
+  const model = process.env.LLM_FALLBACK_MODEL?.trim();
+
+  if (!apiKey || !baseUrl || !model) {
+    throw new Error("LLM_FALLBACK_NOT_CONFIGURED");
+  }
+
+  const normalizedBase = baseUrl.replace(/\/+$/, "");
+  const providerHost = getSafeHost(normalizedBase);
+  const fetchFn = options?.fetchImpl ?? fetch;
+  const timeoutMs = options?.fallbackTimeoutMs ?? 45_000;
+  const traceId = options?.traceId ?? "worker";
+
+  logSanitized("info", "llm_fallback_attempted", {
+    trace_id: traceId,
+    llm_provider: providerHost,
+    model_id: model,
+  });
+
+  try {
+    const res = await fetchFn(`${normalizedBase}/chat/completions`, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${apiKey}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        model,
+        temperature: 0.1,
+        max_tokens: 4096,
+        messages: [
+          { role: "system", content: buildSystemPrompt(input.schemaVersion) },
+          { role: "user", content: buildUserPrompt(input) },
+        ],
+      }),
+      signal: AbortSignal.timeout(timeoutMs),
+    });
+
+    if (!res.ok) {
+      logSanitized("warn", "llm_fallback_failed", {
+        trace_id: traceId,
+        llm_provider: providerHost,
+        model_id: model,
+        status: res.status,
+        error_code: "BEDROCK_ANALYSIS_FAILED",
+        error_type: "FallbackHttpError",
+      });
+      throw new BedrockAnalysisError(
+        "BEDROCK_ANALYSIS_FAILED",
+        "FallbackHttpError",
+        model,
+        res.status,
+      );
+    }
+
+    const data = (await res.json()) as OpenAiChatCompletionsResponse;
+    const rawContent = data.choices?.[0]?.message?.content;
+    const text =
+      typeof rawContent === "string"
+        ? rawContent
+        : Array.isArray(rawContent)
+          ? rawContent.map((part) => (typeof part?.text === "string" ? part.text : "")).join("")
+          : "";
+
+    const finalized = await finalizeValidatedResponse(
+      text,
+      data.usage?.prompt_tokens ?? 0,
+      data.usage?.completion_tokens ?? 0,
+      model,
+      input,
+      providerHost,
+    );
+
+    if (!finalized.ok) {
+      logSanitized("warn", "llm_fallback_failed", {
+        trace_id: traceId,
+        llm_provider: providerHost,
+        model_id: model,
+        error_code: finalized.failure.diagnosticCode,
+        error_type: finalized.failure.errorType,
+      });
+      throw new BedrockAnalysisError(
+        finalized.failure.diagnosticCode,
+        finalized.failure.errorType,
+        model,
+        undefined,
+        finalized.failure.detail,
+      );
+    }
+
+    logSanitized("info", "llm_fallback_succeeded", {
+      trace_id: traceId,
+      llm_provider: providerHost,
+      model_id: model,
+      token_count:
+        finalized.result.inputTokens + finalized.result.outputTokens,
+    });
+    return finalized.result;
+  } catch (err) {
+    if (err instanceof BedrockAnalysisError) {
+      throw err;
+    }
+    const classified =
+      err instanceof SyntaxError
+        ? {
+            diagnosticCode: "BEDROCK_SCHEMA_INVALID" as const,
+            errorType: "JsonParseError",
+            httpStatusCode: undefined,
+            detail: "Model response was not valid JSON.",
+          }
+        : {
+            diagnosticCode: "BEDROCK_ANALYSIS_FAILED" as const,
+            errorType:
+              err instanceof Error &&
+              (err.name === "TimeoutError" || err.name === "AbortError")
+                ? "FallbackTimeoutError"
+                : "FallbackNetworkError",
+            httpStatusCode: undefined,
+            detail: undefined,
+          };
+
+    logSanitized("warn", "llm_fallback_failed", {
+      trace_id: traceId,
+      llm_provider: providerHost,
+      model_id: model,
+      error_code: classified.diagnosticCode,
+      error_type: classified.errorType,
+    });
+
+    throw new BedrockAnalysisError(
+      classified.diagnosticCode,
+      classified.errorType,
+      model,
+      classified.httpStatusCode,
+      classified.detail,
+    );
+  }
 }
 
 async function invokeModelOnce(
@@ -190,15 +408,24 @@ async function invokeModelOnce(
   };
 }
 
+function hasOpenAiCompatibleFallback(): boolean {
+  return Boolean(
+    process.env.LLM_FALLBACK_API_KEY?.trim() &&
+      process.env.LLM_FALLBACK_BASE_URL?.trim() &&
+      process.env.LLM_FALLBACK_MODEL?.trim(),
+  );
+}
+
 /**
  * Runs Bedrock structured analysis with DynamoDB circuit breaker,
  * runtime Zod schema validation, bounded retries on transient failures,
- * and fallback model support (ADR-017, ADR-028).
+ * Bedrock fallback model, and optional OpenAI-compatible LLM fallback (ADR-017, ADR-028).
  */
 export async function analyzeDiffWithBedrock(
   input: PromptBuildInput,
   breaker = new CircuitBreaker(),
   client?: BedrockSender,
+  options?: AnalyzeDiffOptions,
 ): Promise<BedrockAnalysisResult> {
   const sender = client ?? getBedrockClient();
   const primaryModel = requireEnvVar("BEDROCK_MODEL_ID");
@@ -227,35 +454,20 @@ export async function analyzeDiffWithBedrock(
           invokeModelOnce(step.modelId, input, sender),
         );
 
-        const parsedJson = extractJsonText(response.text);
-        const validation = validateStructuredReport(
-          parsedJson,
-          input.analyzedPaths,
-          input.schemaVersion,
+        const finalized = await finalizeValidatedResponse(
+          response.text,
+          response.inputTokens,
+          response.outputTokens,
+          step.modelId,
+          input,
+          "bedrock",
         );
 
-        if (validation.ok) {
-          await publishMetric("BedrockInputTokens", response.inputTokens, "Count").catch(
-            () => undefined,
-          );
-          await publishMetric("BedrockOutputTokens", response.outputTokens, "Count").catch(
-            () => undefined,
-          );
-          return {
-            payload: validation.data,
-            modelId: step.modelId,
-            inputTokens: response.inputTokens,
-            outputTokens: response.outputTokens,
-          };
+        if (finalized.ok) {
+          return finalized.result;
         }
 
-        lastFailure = {
-          diagnosticCode: "BEDROCK_SCHEMA_INVALID",
-          errorType: "SchemaValidationError",
-          retrySameModel: true,
-          tryFallback: true,
-          detail: validation.reason,
-        };
+        lastFailure = finalized.failure;
       } catch (err) {
         lastFailure = classifyBedrockFailure(err);
         if (!lastFailure.tryFallback) {
@@ -272,6 +484,15 @@ export async function analyzeDiffWithBedrock(
         }
       }
     }
+  }
+
+  if (
+    (lastFailure.diagnosticCode === "BEDROCK_NOT_AUTHORIZED" ||
+      lastFailure.diagnosticCode === "BEDROCK_MODEL_UNAVAILABLE" ||
+      lastFailure.diagnosticCode === "BEDROCK_RATE_LIMITED") &&
+    hasOpenAiCompatibleFallback()
+  ) {
+    return invokeOpenAiCompatibleFallback(input, options);
   }
 
   throw new BedrockAnalysisError(
