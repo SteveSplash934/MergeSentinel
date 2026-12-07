@@ -1,0 +1,67 @@
+{
+  "lambdaAssumeRolePolicy": {
+    "Version": "2012-10-17",
+    "Statement": [
+      {
+        "Effect": "Allow",
+        "Principal": { "Service": "lambda.amazonaws.com" },
+        "Action": "sts:AssumeRole"
+      }
+    ]
+  },
+  "lambdaInlinePolicyTemplate": {
+    "Version": "2012-10-17",
+    "Statement": [
+      {
+        "Sid": "CloudWatchLogsAndMetrics",
+        "Effect": "Allow",
+        "Action": [
+          "logs:CreateLogGroup",
+          "logs:CreateLogStream",
+          "logs:PutLogEvents",
+          "cloudwatch:PutMetricData"
+        ],
+        "Resource": "*"
+      },
+      {
+        "Sid": "SqsConsumeAndProduce",
+        "Effect": "Allow",
+        "Action": [
+          "sqs:ReceiveMessage",
+          "sqs:DeleteMessage",
+          "sqs:GetQueueAttributes",
+          "sqs:ChangeMessageVisibility",
+          "sqs:SendMessage"
+        ],
+        "Resource": "arn:aws:sqs:${REGION}:${ACCOUNT_ID}:mergesentinel-*-${STAGE}"
+      },
+      {
+        "Sid": "DynamoDbCircuitBreaker",
+        "Effect": "Allow",
+        "Action": [
+          "dynamodb:GetItem",
+          "dynamodb:PutItem",
+          "dynamodb:UpdateItem"
+        ],
+        "Resource": "arn:aws:dynamodb:${REGION}:${ACCOUNT_ID}:table/mergesentinel-circuit-breakers-${STAGE}"
+      },
+      {
+        "Sid": "BedrockInvoke",
+        "Effect": "Allow",
+        "Action": [
+          "bedrock:InvokeModel",
+          "bedrock:Converse"
+        ],
+        "Resource": "*"
+      },
+      {
+        "Sid": "SnsAlerts",
+        "Effect": "Allow",
+        "Action": [
+          "sns:Publish"
+        ],
+        "Resource": "arn:aws:sns:${REGION}:${ACCOUNT_ID}:mergesentinel-alerts-${STAGE}"
+      }
+    ]
+  }
+}

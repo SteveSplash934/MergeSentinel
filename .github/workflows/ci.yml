@@ -1,0 +1,68 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [dev, main]
+  push:
+    branches: [dev, main]
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Lint
+        run: bun run lint
+
+      - name: Typecheck
+        run: bunx tsc --noEmit
+
+      - name: Unit & Integration Tests
+        run: bun test
+
+      - name: Build Next.js App
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: https://example.supabase.co
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: ci-placeholder-anon-key
+          NEXT_PUBLIC_APP_URL: http://localhost:3000
+          NEXT_PUBLIC_GITHUB_APP_SLUG: mergesentinel-ci
+        run: bun run build
+
+  supabase-db-ci:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Supabase CLI
+        uses: supabase/setup-cli@v1
+        with:
+          version: latest
+
+      - name: Validate sequential migrations
+        run: |
+          ls -1 supabase/migrations/*.sql | sort -V
+          python3 -c '
+          import glob, os
+          files = sorted(glob.glob("supabase/migrations/*.sql"))
+          assert len(files) >= 4, "Missing migrations"
+          for idx, f in enumerate(files, start=1):
+              assert os.path.basename(f).startswith(f"{idx:04d}_"), f"Non-sequential migration: {f}"
+          '
+
+      - name: Start Supabase CI container & run db lint + pgTAP
+        run: |
+          supabase start
+          supabase db lint
+          supabase test db
+          supabase stop

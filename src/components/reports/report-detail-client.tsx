@@ -1,0 +1,369 @@
+"use client";
+
+import { useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import {
+  AlertTriangle,
+  ExternalLink,
+  HelpCircle,
+  RefreshCw,
+} from "lucide-react";
+import {
+  AnalysisStatusBadge,
+  DeliveryStatusBadge,
+  RiskBadge,
+} from "@/components/status-badges";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
+import { Button, buttonVariants } from "@/components/ui/button";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { cn } from "@/lib/utils";
+import type { ReportPayloadV1 } from "@/lib/analysis/schema";
+
+interface ReportDetailProps {
+  report: {
+    id: string;
+    repoFullName: string;
+    prNumber: number;
+    title: string;
+    htmlUrl: string;
+    baseBranch: string;
+    headBranch: string;
+    headSha: string;
+    authorLogin: string;
+    mergedAt: string;
+    version: number;
+    isLatest: boolean;
+    status: string;
+    overallRisk: string | null;
+    payload: ReportPayloadV1 | null;
+    partialMetadata: {
+      analyzedCount: number;
+      skippedCount: number;
+      skippedPaths: string[];
+    } | null;
+    errorCode: string | null;
+    createdAt: string;
+  };
+  canRerun: boolean;
+  versions: Array<{
+    id: string;
+    version: number;
+    isLatest: boolean;
+    status: string;
+    overallRisk: string | null;
+  }>;
+  deliveries: Array<{
+    id: string;
+    recipientEmail: string;
+    status: string;
+    attemptCount: number;
+    lastErrorCode: string | null;
+    sentAt: string | null;
+  }>;
+}
+
+export function ReportDetailClient({
+  report,
+  canRerun,
+  versions,
+  deliveries,
+}: ReportDetailProps) {
+  const router = useRouter();
+  const [rerunning, setRerunning] = useState(false);
+  const [rerunMessage, setRerunMessage] = useState<{
+    type: "ok" | "err";
+    text: string;
+  } | null>(null);
+
+  const inFlight = ["queued", "analyzing", "delayed"].includes(report.status);
+
+  async function handleRerun() {
+    setRerunning(true);
+    setRerunMessage(null);
+    try {
+      const res = await fetch(`/api/reports/${report.id}/rerun`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: "{}",
+      });
+      const json = (await res.json()) as {
+        success: boolean;
+        message?: string;
+        data?: { reportId: string };
+        error?: { message: string };
+      };
+      if (!res.ok || !json.success) {
+        setRerunMessage({
+          type: "err",
+          text: json.error?.message ?? "Unable to trigger rerun.",
+        });
+      } else {
+        setRerunMessage({
+          type: "ok",
+          text: json.message ?? "Rerun queued.",
+        });
+        if (json.data?.reportId) {
+          router.push(`/reports/${json.data.reportId}`);
+          router.refresh();
+        }
+      }
+    } catch {
+      setRerunMessage({ type: "err", text: "Network error triggering rerun." });
+    } finally {
+      setRerunning(false);
+    }
+  }
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+        <div className="min-w-0 space-y-1">
+          <p className="break-all font-mono text-xs text-muted-foreground">
+            {report.repoFullName} · PR #{report.prNumber} · {report.baseBranch} ← {report.headBranch}
+          </p>
+          <h1 className="text-xl font-semibold tracking-tight sm:text-2xl">
+            {report.title}
+          </h1>
+          <p className="break-all font-mono text-xs text-muted-foreground">
+            SHA: {report.headSha} · Author: {report.authorLogin}
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <AnalysisStatusBadge status={report.status} />
+          <RiskBadge risk={report.overallRisk} />
+          <a
+            href={report.htmlUrl}
+            target="_blank"
+            rel="noreferrer"
+            className={cn(buttonVariants({ variant: "outline", size: "sm" }), "min-h-11")}
+          >
+            GitHub PR
+            <ExternalLink className="ml-2 h-4 w-4" />
+          </a>
+          {canRerun && (
+            <Button
+              onClick={handleRerun}
+              disabled={rerunning || inFlight}
+              className="min-h-11"
+            >
+              <RefreshCw className={`mr-2 h-4 w-4 ${rerunning ? "animate-spin" : ""}`} />
+              {rerunning ? "Queuing..." : "Rerun Analysis"}
+            </Button>
+          )}
+        </div>
+      </div>
+
+      {/* Immutable Version Switcher (ADR-019) */}
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="text-xs font-medium text-muted-foreground">Versions:</span>
+        {versions.map((v) => (
+          <Link
+            key={v.id}
+            href={`/reports/${v.id}`}
+            className={cn(
+              buttonVariants({
+                variant: v.id === report.id ? "default" : "outline",
+                size: "sm",
+              }),
+              "min-h-11 gap-1.5",
+            )}
+          >
+            <span>v{v.version}</span>
+            {v.isLatest && (
+              <Badge variant="secondary" className="text-[10px]">
+                Latest
+              </Badge>
+            )}
+          </Link>
+        ))}
+      </div>
+
+      {rerunMessage && (
+        <Alert variant={rerunMessage.type === "err" ? "destructive" : "default"}>
+          <AlertDescription>{rerunMessage.text}</AlertDescription>
+        </Alert>
+      )}
+
+      {report.status === "partial" && report.partialMetadata && (
+        <Alert>
+          <AlertTriangle className="h-4 w-4" />
+          <AlertTitle>Partial Diff Analysis</AlertTitle>
+          <AlertDescription className="space-y-1">
+            <p>
+              Analyzed {report.partialMetadata.analyzedCount} prioritized file(s); skipped{" "}
+              {report.partialMetadata.skippedCount} file(s) due to token/byte budget.
+            </p>
+            {report.partialMetadata.skippedPaths.length > 0 && (
+              <p className="break-all font-mono text-xs text-muted-foreground">
+                Skipped: {report.partialMetadata.skippedPaths.join(", ")}
+              </p>
+            )}
+          </AlertDescription>
+        </Alert>
+      )}
+
+      {report.status === "failed" && (
+        <Alert variant="destructive">
+          <AlertTriangle className="h-4 w-4" />
+          <AlertTitle>Analysis Failed</AlertTitle>
+          <AlertDescription>
+            Diagnostic code: <span className="font-mono">{report.errorCode ?? "ANALYSIS_FAILED"}</span>
+          </AlertDescription>
+        </Alert>
+      )}
+
+      {report.payload ? (
+        <div className="space-y-6">
+          <Card className="border-border bg-card">
+            <CardHeader>
+              <CardTitle className="text-lg">Plain-English Summary</CardTitle>
+            </CardHeader>
+            <CardContent className="text-sm leading-relaxed">
+              {report.payload.plain_english_summary}
+            </CardContent>
+          </Card>
+
+          <Card className="border-border bg-card">
+            <CardHeader>
+              <CardTitle className="text-lg">
+                Risk Findings ({report.payload.findings.length})
+              </CardTitle>
+              <CardDescription>
+                Six-category risk evaluation with line references and uncertainty flags.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              {report.payload.findings.length === 0 ? (
+                <p className="text-sm text-muted-foreground">
+                  No elevated risk findings detected across the analyzed files.
+                </p>
+              ) : (
+                report.payload.findings.map((f, idx) => (
+                  <div
+                    key={`${f.file_path}-${idx}`}
+                    className="space-y-2 rounded-lg border border-border bg-background p-4"
+                  >
+                    <div className="flex flex-wrap items-center gap-2">
+                      <RiskBadge risk={f.severity} />
+                      <Badge variant="outline">{f.category.replaceAll("_", " ")}</Badge>
+                      {f.uncertain && (
+                        <Badge variant="secondary" className="gap-1">
+                          <HelpCircle className="h-3 w-3" />
+                          Uncertain
+                        </Badge>
+                      )}
+                    </div>
+                    <p className="break-all font-mono text-xs text-muted-foreground">
+                      {f.file_path}:{f.line_start}-{f.line_end}
+                    </p>
+                    <p className="text-sm text-foreground">{f.explanation}</p>
+                    <p className="text-xs text-muted-foreground">
+                      <span className="font-semibold text-foreground">Action:</span>{" "}
+                      {f.recommended_action}
+                    </p>
+                  </div>
+                ))
+              )}
+            </CardContent>
+          </Card>
+
+          <div className="grid gap-4 md:grid-cols-2">
+            <Card className="border-border bg-card">
+              <CardHeader>
+                <CardTitle className="text-lg">Recommended Actions</CardTitle>
+              </CardHeader>
+              <CardContent>
+                {report.payload.recommended_actions.length === 0 ? (
+                  <p className="text-sm text-muted-foreground">No immediate follow-ups.</p>
+                ) : (
+                  <ul className="list-disc space-y-2 pl-5 text-sm">
+                    {report.payload.recommended_actions.map((act, idx) => (
+                      <li key={idx}>{act}</li>
+                    ))}
+                  </ul>
+                )}
+              </CardContent>
+            </Card>
+
+            <Card className="border-border bg-card">
+              <CardHeader>
+                <CardTitle className="text-lg">Stakeholder Release Notes</CardTitle>
+              </CardHeader>
+              <CardContent className="text-sm leading-relaxed">
+                {report.payload.stakeholder_release_notes}
+              </CardContent>
+            </Card>
+          </div>
+        </div>
+      ) : (
+        <Card className="border-border bg-card">
+          <CardContent className="p-6 text-sm text-muted-foreground">
+            Report status is currently <span className="font-semibold text-foreground">{report.status}</span>. Refresh shortly once the background worker completes.
+          </CardContent>
+        </Card>
+      )}
+
+      {/* Email Delivery Tracking */}
+      <Card className="border-border bg-card">
+        <CardHeader>
+          <CardTitle className="text-lg">Email Delivery Status</CardTitle>
+          <CardDescription>
+            Independent per-recipient Resend delivery log.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          {deliveries.length === 0 ? (
+            <p className="text-sm text-muted-foreground">
+              No email notifications queued for this report version.
+            </p>
+          ) : (
+            <div className="overflow-x-auto">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Recipient</TableHead>
+                    <TableHead>Status</TableHead>
+                    <TableHead>Attempts</TableHead>
+                    <TableHead>Diagnostic</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {deliveries.map((d) => (
+                    <TableRow key={d.id}>
+                      <TableCell className="break-all text-xs">
+                        {d.recipientEmail}
+                      </TableCell>
+                      <TableCell>
+                        <DeliveryStatusBadge status={d.status} />
+                      </TableCell>
+                      <TableCell>{d.attemptCount}</TableCell>
+                      <TableCell className="font-mono text-xs text-muted-foreground">
+                        {d.lastErrorCode ?? "—"}
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
+          )}
+        </CardContent>
+      </Card>
+    </div>
+  );
+}

@@ -16,6 +16,7 @@ out/
 # Build & TypeScript
 dist/
 build/
+aws/lambdas/dist/
 *.tsbuildinfo
 next-env.d.ts
 
@@ -29,3 +30,4 @@ yarn-debug.log*
 yarn-error.log*
 .DS_Store
 Thumbs.db
+.vercel

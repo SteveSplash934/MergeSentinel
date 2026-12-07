@@ -1,0 +1,8 @@
+# MergeSentinel CODEOWNERS (ADR-032)
+* @SteveSplash934
+/supabase/migrations/ @SteveSplash934
+/supabase/tests/ @SteveSplash934
+/aws/ @SteveSplash934
+/src/lib/auth/ @SteveSplash934
+/src/lib/github/webhook-verify.ts @SteveSplash934
+/src/app/api/webhooks/ @SteveSplash934
