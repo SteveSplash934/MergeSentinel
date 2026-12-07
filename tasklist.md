@@ -44,7 +44,7 @@
 - [x] **Task 2.1 (`feat/better-auth-crypto`):** Configure Better Auth with Postgres adapter (`DATABASE_URL`), GitHub OAuth provider (`GITHUB_CLIENT_ID`/`GITHUB_CLIENT_SECRET`, fail-fast if missing), session helpers, fresh re-authentication verification, and AES-256-GCM encryption/decryption module (`ENCRYPTION_KEY`) for any persisted OAuth tokens.
   - **Files:** `src/lib/crypto/aes.ts`, `src/lib/auth/better-auth.ts`, `src/lib/auth/session.ts`, `src/app/api/auth/[...all]/route.ts`, `tests/crypto.test.ts`.
   - **Checks:** `bunx tsc --noEmit`, `bun test tests/crypto.test.ts`.
-- [ ] **Task 2.2 (`feat/github-app-sync`):** Implement GitHub App JWT minting (`GITHUB_APP_ID`, `GITHUB_APP_PRIVATE_KEY`), on-demand short-lived installation token minting, HMAC-SHA256 webhook signature verification (`crypto.timingSafeEqual`), installation ownership verification via `GET /user/installations`, repo admin/maintainer permission checks, `/setup/github` callback page, and `POST /api/installations/sync`.
+- [x] **Task 2.2 (`feat/github-app-sync`):** Implement GitHub App JWT minting (`GITHUB_APP_ID`, `GITHUB_APP_PRIVATE_KEY`), on-demand short-lived installation token minting, HMAC-SHA256 webhook signature verification (`crypto.timingSafeEqual`), installation ownership verification via `GET /user/installations`, repo admin/maintainer permission checks, `/setup/github` callback page, and `POST /api/installations/sync`.
   - **Files:** `src/lib/github/app-auth.ts`, `src/lib/github/webhook-verify.ts`, `src/lib/github/client.ts`, `src/lib/github/sync-service.ts`, `src/app/setup/github/page.tsx`, `src/app/api/installations/sync/route.ts`, `tests/github-verify.test.ts`.
   - **Checks:** `bunx tsc --noEmit`, `bun test tests/github-verify.test.ts`, `bun run build`.
 
