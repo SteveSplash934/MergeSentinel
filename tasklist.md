@@ -22,7 +22,7 @@
 
 ## Stage 1 — Supabase Schema, Sequential Migrations & pgTAP RLS Tests (ADR-003, ADR-023..026, ADR-035)
 
-- [ ] **Task 1.1 (`feat/db-schema-migrations`):** Initialize Supabase config (`supabase/config.toml`) and author sequential SQL migrations (`0001_better_auth.sql`, `0002_core_tables.sql`, `0003_rls_policies.sql`, `0004_functions_and_indexes.sql`) covering:
+- [x] **Task 1.1 (`feat/db-schema-migrations`):** Initialize Supabase config (`supabase/config.toml`) and author sequential SQL migrations (`0001_better_auth.sql`, `0002_core_tables.sql`, `0003_rls_policies.sql`, `0004_functions_and_indexes.sql`) covering:
   - Better Auth tables (`user`, `session`, `account`, `verification`),
   - `github_installations`, `user_github_installations`, `github_repositories`,
   - `user_repo_subscriptions`, `subscription_recipients (ON DELETE CASCADE)`,
