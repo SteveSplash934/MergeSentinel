@@ -222,8 +222,26 @@ export function ReportDetailClient({
         <Alert variant="destructive">
           <AlertTriangle className="h-4 w-4" />
           <AlertTitle>Analysis Failed</AlertTitle>
-          <AlertDescription>
-            Diagnostic code: <span className="font-mono">{report.errorCode ?? "ANALYSIS_FAILED"}</span>
+          <AlertDescription className="space-y-1">
+            <p>
+              Diagnostic code:{" "}
+              <span className="font-mono">{report.errorCode ?? "ANALYSIS_FAILED"}</span>
+            </p>
+            {report.errorCode === "BEDROCK_NOT_AUTHORIZED" && (
+              <p className="text-xs opacity-90">
+                Amazon Bedrock rejected inference in the configured AWS account/region (account verification or model access authorization pending).
+              </p>
+            )}
+            {report.errorCode === "BEDROCK_MODEL_UNAVAILABLE" && (
+              <p className="text-xs opacity-90">
+                The configured Bedrock model or inference profile is unavailable in this AWS region.
+              </p>
+            )}
+            {report.errorCode === "BEDROCK_CIRCUIT_OPEN" && (
+              <p className="text-xs opacity-90">
+                Bedrock circuit breaker is temporarily open after repeated upstream failures. Retry in a minute.
+              </p>
+            )}
           </AlertDescription>
         </Alert>
       )}

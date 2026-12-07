@@ -49,7 +49,7 @@ const serverEnvSchema = z.object({
     .string()
     .trim()
     .optional()
-    .default("amazon.nova-lite-v1:0"),
+    .default("us.amazon.nova-lite-v1:0"),
   PROMPT_SCHEMA_VERSION: nonEmptyString("PROMPT_SCHEMA_VERSION").default("v1"),
   AWS_SQS_ANALYSIS_QUEUE_URL: nonEmptyString("AWS_SQS_ANALYSIS_QUEUE_URL"),
   AWS_SQS_EMAIL_QUEUE_URL: nonEmptyString("AWS_SQS_EMAIL_QUEUE_URL"),
