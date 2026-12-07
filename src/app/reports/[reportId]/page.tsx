@@ -2,6 +2,7 @@ import { notFound, redirect } from "next/navigation";
 import { z } from "zod";
 import { getOptionalSession } from "@/lib/auth/session";
 import { getPgPool } from "@/lib/db/client";
+import { getUserConnectionState } from "@/lib/db/nav-state";
 import { AppShell } from "@/components/layout/app-shell";
 import { ReportDetailClient } from "@/components/reports/report-detail-client";
 import type { ReportPayloadV1 } from "@/lib/analysis/schema";
@@ -24,13 +25,16 @@ export default async function ReportDetailPage({
     notFound();
   }
 
-  const data = await loadReportDetail(reportId, session.user.id);
+  const [data, connectionState] = await Promise.all([
+    loadReportDetail(reportId, session.user.id),
+    getUserConnectionState(session.user.id),
+  ]);
   if (!data) {
     notFound();
   }
 
   return (
-    <AppShell user={session.user}>
+    <AppShell user={session.user} connectionState={connectionState}>
       <ReportDetailClient
         report={data.report}
         canRerun={data.canRerun}

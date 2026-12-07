@@ -181,9 +181,15 @@ export function SettingsClient({ user, installations }: SettingsClientProps) {
                 href={`https://github.com/apps/${appSlug}/installations/new`}
                 target="_blank"
                 rel="noreferrer"
-                className={cn(buttonVariants({ variant: "default", size: "sm" }), "min-h-11")}
+                className={cn(
+                  buttonVariants({
+                    variant: installations.length > 0 ? "outline" : "default",
+                    size: "sm",
+                  }),
+                  "min-h-11",
+                )}
               >
-                Install on GitHub
+                {installations.length > 0 ? "Add / Configure on GitHub" : "Install on GitHub"}
                 <ExternalLink className="ml-2 h-4 w-4" />
               </a>
             )}
