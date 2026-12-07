@@ -142,7 +142,7 @@ export async function runPermissionSync(): Promise<{
         await pool.query(
           `INSERT INTO public.audit_logs (
              actor_user_id, canonical_repo_id, action, resource_type, resource_id, metadata
-           ) VALUES ($1, $2, 'subscription.permission_lost', 'repository', $2, '{"source":"scheduled_sync"}'::jsonb)`,
+           ) VALUES ($1, $2::uuid, 'subscription.permission_lost', 'repository', $2::text, '{"source":"scheduled_sync"}'::jsonb)`,
           [sub.user_id, sub.canonical_repo_id],
         );
 
