@@ -3,8 +3,9 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ExternalLink, RefreshCw, ShieldAlert, Trash2 } from "lucide-react";
-import { signIn } from "@/lib/auth/client";
+import { ExternalLink, LogOut, Monitor, Moon, RefreshCw, ShieldAlert, Sun, Trash2 } from "lucide-react";
+import { signIn, signOut } from "@/lib/auth/client";
+import { useTheme, type ThemeMode } from "@/components/theme-provider";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -45,6 +46,7 @@ interface SettingsClientProps {
 
 export function SettingsClient({ user, installations }: SettingsClientProps) {
   const router = useRouter();
+  const { theme, setTheme } = useTheme();
   const [name, setName] = useState(user.name);
   const [saving, setSaving] = useState(false);
   const [confirmation, setConfirmation] = useState("");
@@ -220,6 +222,60 @@ export function SettingsClient({ user, installations }: SettingsClientProps) {
               ))}
             </div>
           )}
+        </CardContent>
+      </Card>
+
+      <Card className="border-border bg-card">
+        <CardHeader>
+          <CardTitle className="text-lg">Preferences</CardTitle>
+          <CardDescription>
+            Choose your appearance theme and session controls.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="space-y-2">
+            <Label>Appearance Theme</Label>
+            <div className="grid grid-cols-3 gap-2 sm:max-w-sm">
+              {(
+                [
+                  { id: "light", label: "Light", icon: Sun },
+                  { id: "dark", label: "Dark", icon: Moon },
+                  { id: "system", label: "System", icon: Monitor },
+                ] as Array<{ id: ThemeMode; label: string; icon: typeof Sun }>
+              ).map((opt) => {
+                const Icon = opt.icon;
+                const active = theme === opt.id;
+                return (
+                  <Button
+                    key={opt.id}
+                    type="button"
+                    variant={active ? "default" : "outline"}
+                    onClick={() => setTheme(opt.id)}
+                    className="min-h-11 gap-2"
+                  >
+                    <Icon className="h-4 w-4" />
+                    <span>{opt.label}</span>
+                  </Button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="pt-1 md:hidden">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={async () => {
+                await signOut();
+                router.push("/sign-in");
+                router.refresh();
+              }}
+              className="min-h-11 gap-2"
+            >
+              <LogOut className="h-4 w-4" />
+              Sign out
+            </Button>
+          </div>
         </CardContent>
       </Card>
 

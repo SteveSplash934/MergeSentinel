@@ -4,12 +4,17 @@ import { useCallback, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
+  Activity,
   CheckCircle2,
+  FileWarning,
+  FolderGit2,
+  LayoutDashboard,
   LogOut,
   PanelLeftClose,
   PanelLeftOpen,
   PlusCircle,
   RefreshCw,
+  Settings,
 } from "lucide-react";
 import { signOut } from "@/lib/auth/client";
 import { BrandLogo } from "@/components/brand-logo";
@@ -18,7 +23,15 @@ import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { cn } from "@/lib/utils";
-import { MobileNavSheet, NAV_ITEMS } from "./mobile-nav-sheet";
+import { MobileBottomTabs } from "./mobile-bottom-tabs";
+
+const NAV_ITEMS = [
+  { href: "/", label: "Overview", icon: LayoutDashboard },
+  { href: "/repositories", label: "Repositories", icon: FolderGit2 },
+  { href: "/reports", label: "Reports", icon: FileWarning },
+  { href: "/activity", label: "Activity Log", icon: Activity },
+  { href: "/settings", label: "Account Settings", icon: Settings },
+] as const;
 
 const SIDEBAR_KEY = "mergesentinel:sidebar-collapsed";
 const SIDEBAR_EVENT = "mergesentinel-sidebar-change";
@@ -237,38 +250,22 @@ export function AppShell({ user, connectionState, children }: AppShellProps) {
         </div>
       </aside>
 
-      {/* Mobile Topbar + Main Content */}
+      {/* Minimal Mobile Topbar (name only) + Main Content + iPhone Glass Bottom Tabs */}
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 flex items-center justify-between border-b border-border bg-card px-4 py-3 md:hidden">
-          <div className="flex items-center gap-2">
-            <MobileNavSheet
-              userName={user.name}
-              connectedInstallationsCount={installationsCount}
-            />
-            <Link href="/">
-              <BrandLogo />
-            </Link>
-          </div>
-          <div className="flex items-center gap-2">
-            <ThemeToggle compact />
-            <Link
-              href="/setup/github"
-              className={cn(
-                buttonVariants({
-                  variant: isConnected ? "outline" : "default",
-                  size: "sm",
-                }),
-                "min-h-11",
-              )}
-            >
-              {isConnected ? "Manage App" : "Connect App"}
-            </Link>
-          </div>
+        <header className="sticky top-0 z-30 flex items-center justify-between border-b border-border/60 bg-background/80 px-4 py-3 backdrop-blur-md md:hidden">
+          <Link
+            href="/"
+            className="text-base font-semibold tracking-tight text-foreground"
+          >
+            MergeSentinel
+          </Link>
         </header>
 
-        <main className="mx-auto w-full max-w-6xl flex-1 p-4 sm:p-6">
+        <main className="mx-auto w-full max-w-6xl flex-1 p-4 pb-24 sm:p-6 md:pb-6">
           {children}
         </main>
+
+        <MobileBottomTabs />
       </div>
     </div>
   );
