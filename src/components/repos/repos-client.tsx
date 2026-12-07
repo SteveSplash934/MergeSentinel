@@ -242,7 +242,7 @@ export function ReposClient({
                     </Alert>
                   )}
 
-                <div className="flex flex-col gap-4 sm:flex-row sm:items-end">
+                <div className="flex flex-col gap-4 lg:flex-row lg:items-end">
                   <div className="flex min-h-11 items-center gap-3">
                     <Switch
                       id={`email-${repo.id}`}
@@ -257,7 +257,7 @@ export function ReposClient({
                     </Label>
                   </div>
 
-                  <div className="space-y-1.5 sm:w-48">
+                  <div className="space-y-1.5 lg:w-48">
                     <Label className="text-xs text-muted-foreground">
                       Min Email Risk Level
                     </Label>
