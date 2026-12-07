@@ -13,6 +13,8 @@ export interface SanitizedLogContext {
   error_type?: string;
   pipeline_status?: string;
   token_count?: number;
+  llm_provider?: string;
+  model_id?: string;
 }
 
 /**
@@ -44,6 +46,8 @@ export function logSanitized(
   if (ctx.error_type) payload.error_type = ctx.error_type;
   if (ctx.pipeline_status) payload.pipeline_status = ctx.pipeline_status;
   if (ctx.token_count !== undefined) payload.token_count = ctx.token_count;
+  if (ctx.llm_provider) payload.llm_provider = ctx.llm_provider;
+  if (ctx.model_id) payload.model_id = ctx.model_id;
 
   const line = JSON.stringify(payload);
   if (level === "error") {
