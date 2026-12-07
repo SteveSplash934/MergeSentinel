@@ -1,8 +1,8 @@
-import { ShieldCheck } from "lucide-react";
+import Image from "next/image";
 import { cn } from "@/lib/utils";
 
 /**
- * Brand logo component. Uses ShieldCheck vector until custom logo image is placed in public/logo.png.
+ * Brand logo component rendering /logo.png across header, sidebar, auth, and landing views.
  */
 export function BrandLogo({
   collapsed = false,
@@ -13,9 +13,17 @@ export function BrandLogo({
 }) {
   return (
     <div className={cn("flex items-center gap-2.5", className)}>
-      <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
-        <ShieldCheck className="h-5 w-5" />
-      </div>
+      <Image
+        src="/logo.png"
+        alt="MergeSentinel"
+        width={collapsed ? 32 : 36}
+        height={collapsed ? 32 : 36}
+        className={cn(
+          "shrink-0 rounded-lg object-cover",
+          collapsed ? "h-8 w-8" : "h-9 w-9",
+        )}
+        priority
+      />
       {!collapsed && (
         <span className="truncate text-lg font-semibold tracking-tight">
           MergeSentinel
