@@ -16,6 +16,7 @@ out/
 # Build & TypeScript
 dist/
 build/
+aws/lambdas/dist/
 *.tsbuildinfo
 next-env.d.ts
 
