@@ -66,7 +66,7 @@
 
 ## Stage 4 — REST APIs & Mobile-First Dashboard UI (ADR-013..016, ADR-019, ADR-021..023)
 
-- [ ] **Task 4.1 (`feat/rest-apis`):** Implement remaining `/api/**` Route Handlers with `withApiHandler`, Zod validation, keyset pagination `(created_at DESC, id DESC)`, live GitHub admin/maintainer permission checks, rerun quotas (`MAX_RERUNS_PER_PR=2`, `RERUN_COOLDOWN_MINUTES=15`, `MAX_RERUNS_PER_USER_DAY=5`), canonical access link `last_accessed_at` updates, and re-authenticated account deletion cascade (`DELETE MY ACCOUNT`):
+- [x] **Task 4.1 (`feat/rest-apis`):** Implement remaining `/api/**` Route Handlers with `withApiHandler`, Zod validation, keyset pagination `(created_at DESC, id DESC)`, live GitHub admin/maintainer permission checks, rerun quotas (`MAX_RERUNS_PER_PR=2`, `RERUN_COOLDOWN_MINUTES=15`, `MAX_RERUNS_PER_USER_DAY=5`), canonical access link `last_accessed_at` updates, and re-authenticated account deletion cascade (`DELETE MY ACCOUNT`):
   - `GET /api/repos`, `PATCH /api/repos/[repoId]/subscription`
   - `GET /api/reports`, `GET /api/reports/[reportId]`, `POST /api/reports/[reportId]/rerun`
   - `GET /api/audit-logs`, `GET/PATCH/DELETE /api/account`
