@@ -171,7 +171,7 @@ export const PATCH = withApiHandler<{ repoId: string }>(
         `INSERT INTO public.audit_logs (
            actor_user_id, canonical_repo_id, action, resource_type, resource_id, metadata
          )
-         VALUES ($1, $2, $3, 'repository', $2, $4::jsonb)`,
+         VALUES ($1, $2::uuid, $3, 'repository', $2::text, $4::jsonb)`,
         [
           session.user.id,
           repoId,
