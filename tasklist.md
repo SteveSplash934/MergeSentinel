@@ -86,7 +86,7 @@
 
 ## Stage 5 — Decoupled Email Fan-out via Resend (ADR-005, ADR-009, ADR-015, ADR-017)
 
-- [ ] **Task 5.1 (`feat/email-worker-resend`):** Implement SQS email fan-out producer (triggered only after report commit, targeting merge-time active subscriptions meeting `email_enabled` and `Low < Medium < High < Critical` threshold), sanitized Resend HTML/text release-brief template (zero raw code excerpts), and AWS Lambda email worker tracking per-recipient `pending|sent|failed` in `report_deliveries` with bounded retries (never rerunning analysis).
+- [x] **Task 5.1 (`feat/email-worker-resend`):** Implement SQS email fan-out producer (triggered only after report commit, targeting merge-time active subscriptions meeting `email_enabled` and `Low < Medium < High < Critical` threshold), sanitized Resend HTML/text release-brief template (zero raw code excerpts), and AWS Lambda email worker tracking per-recipient `pending|sent|failed` in `report_deliveries` with bounded retries (never rerunning analysis).
   - **Files:** `src/lib/email/template.ts`, `src/lib/email/resend-client.ts`, `aws/lambdas/email-worker/index.ts`, `tests/email-threshold.test.ts`.
   - **Checks:** `bunx tsc --noEmit`, `bun test tests/email-threshold.test.ts`, deploy Lambda via `aws lambda`.
 
