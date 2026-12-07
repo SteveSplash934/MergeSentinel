@@ -33,7 +33,7 @@
   - **Commands:** `bunx supabase link` (if not linked) and `bunx supabase db push`.
   - **Files:** `supabase/config.toml`, `supabase/migrations/0001_better_auth.sql`..`0004_functions_and_indexes.sql`, `src/lib/db/client.ts`, `src/lib/db/types.ts`.
   - **Checks:** `bunx supabase db push` succeeds against hosted dev; `bunx tsc --noEmit`.
-- [ ] **Task 1.2 (`feat/pgtap-rls-tests`):** Author comprehensive pgTAP SQL tests verifying allowed and denied (zero-row/rejected) paths across every table under `anon`, `authenticated` (active subscriber, unsubscribed historical viewer, unrelated user), and `service_role` across `active`, `archived`, and `purged` states, plus monotonic `is_latest` and tombstone idempotency. (Executed in CI via `supabase test db`.)
+- [x] **Task 1.2 (`feat/pgtap-rls-tests`):** Author comprehensive pgTAP SQL tests verifying allowed and denied (zero-row/rejected) paths across every table under `anon`, `authenticated` (active subscriber, unsubscribed historical viewer, unrelated user), and `service_role` across `active`, `archived`, and `purged` states, plus monotonic `is_latest` and tombstone idempotency. (Executed in CI via `supabase test db`.)
   - **Files:** `supabase/tests/rls_and_lifecycle.test.sql`.
   - **Checks:** SQL syntax/migration review and `bunx tsc --noEmit`.
 
