@@ -14,7 +14,7 @@
 - [x] **Task 0.1 (`feat/app-scaffold`):** Initialize Next.js App Router + TypeScript + Tailwind v4 project with `bun`, install core packages (`better-auth`, `@supabase/supabase-js`, `zod`, `lucide-react`, `@aws-sdk/client-sqs`, `@aws-sdk/client-dynamodb`, `@aws-sdk/client-bedrock-runtime`, `@aws-sdk/client-cloudwatch`, `resend`), initialize shadcn/ui, and apply the locked theme preset (`bunx shadcn@latest add https://tweakcn.com/r/themes/cmxcnxu35000204jgf3fd24oe`).
   - **Files:** `package.json`, `tsconfig.json`, `next.config.ts`, `components.json`, `src/app/globals.css`, `src/app/layout.tsx` (Google Fonts via `next/font/google`), `src/lib/env.ts` (strict fail-fast Zod env loader).
   - **Checks:** `bunx tsc --noEmit`, `bun run build`.
-- [ ] **Task 0.2 (`feat/api-envelope`):** Implement centralized API handler wrapper `withApiHandler`, UUIDv4 `trace_id` propagation (`X-Trace-Id`), typed `AppError` & stable `UPPER_SNAKE_CASE` error codes, Zod `safeParse` 422 mapping, safe JSON parsing (400), sanitized structured logging (ADR-018), and outbound `AbortSignal` timeout helper.
+- [x] **Task 0.2 (`feat/api-envelope`):** Implement centralized API handler wrapper `withApiHandler`, UUIDv4 `trace_id` propagation (`X-Trace-Id`), typed `AppError` & stable `UPPER_SNAKE_CASE` error codes, Zod `safeParse` 422 mapping, safe JSON parsing (400), sanitized structured logging (ADR-018), and outbound `AbortSignal` timeout helper.
   - **Files:** `src/lib/api/errors.ts`, `src/lib/api/handler.ts`, `src/lib/api/logger.ts`, `src/lib/api/http.ts`, `tests/api-handler.test.ts`.
   - **Checks:** `bunx tsc --noEmit`, `bun test tests/api-handler.test.ts`.
 
