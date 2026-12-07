@@ -90,14 +90,12 @@ export function AppShell({ user, connectionState, children }: AppShellProps) {
         <div
           className={cn(
             "flex items-center px-3 py-4",
-            collapsed ? "justify-center" : "justify-between px-4",
+            collapsed ? "flex-col gap-2" : "justify-between px-4",
           )}
         >
-          {!collapsed && (
-            <Link href="/" className="min-w-0">
-              <BrandLogo />
-            </Link>
-          )}
+          <Link href="/" className="min-w-0" title="MergeSentinel">
+            <BrandLogo collapsed={collapsed} />
+          </Link>
           <Button
             type="button"
             variant="ghost"
