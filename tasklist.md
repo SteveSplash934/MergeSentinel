@@ -105,6 +105,6 @@
 
 ## Stage 7 — Deployment, Metadata & End-to-End Verification (ADR-030, ADR-031, ADR-033, ADR-035)
 
-- [ ] **Task 7.1 (`feat/vercel-deploy-verify`):** Deploy Next.js frontend and `/api/**` Route Handlers via `vercel` CLI (`vercel env` sync + `vercel --prod`), update GitHub repo description, live Vercel About URL, and topics via `gh repo edit`, verify mobile 375px + desktop UI flows against live URL, merge `dev` -> `main` at release gate, and push `main` + `dev` only.
+- [x] **Task 7.1 (`feat/vercel-deploy-verify`):** Deploy Next.js frontend and `/api/**` Route Handlers via `vercel` CLI (`vercel env` sync + `vercel --prod`), update GitHub repo description, live Vercel About URL, and topics via `gh repo edit`, verify mobile 375px + desktop UI flows against live URL, merge `dev` -> `main` at release gate, and push `main` + `dev` only.
   - **Commands:** `vercel deploy --prod`, `gh repo edit --description ... --homepage ... --add-topic ...`, `git checkout main && git merge --no-ff dev && git push origin main`.
   - **Checks:** Live `/api/auth`, `/`, `/repositories`, `/reports`, `/activity`, `/settings` verified; GitHub webhook -> SQS -> Bedrock -> Supabase -> Dashboard -> Resend flow validated.
