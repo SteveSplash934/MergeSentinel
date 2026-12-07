@@ -1,5 +1,8 @@
 import { ChangeMessageVisibilityCommand, SQSClient } from "@aws-sdk/client-sqs";
-import { analyzeDiffWithBedrock } from "@/lib/analysis/bedrock-client";
+import {
+  BedrockAnalysisError,
+  analyzeDiffWithBedrock,
+} from "@/lib/analysis/bedrock-client";
 import { filterAndBudgetDiff } from "@/lib/analysis/diff-filter";
 import { logSanitized } from "@/lib/api/logger";
 import { CircuitBreaker } from "@/lib/aws/circuit-breaker";
@@ -160,9 +163,17 @@ export async function processAnalysisMessage(
     });
   } catch (err) {
     const errorCode =
-      err instanceof Error && err.message.startsWith("BEDROCK_")
-        ? "BEDROCK_ANALYSIS_FAILED"
-        : "ANALYSIS_WORKER_ERROR";
+      err instanceof BedrockAnalysisError
+        ? err.diagnosticCode
+        : err instanceof Error && err.message.startsWith("BEDROCK_")
+          ? "BEDROCK_ANALYSIS_FAILED"
+          : "ANALYSIS_WORKER_ERROR";
+    const errorType =
+      err instanceof BedrockAnalysisError
+        ? err.errorType
+        : err instanceof Error
+          ? err.name
+          : "UnknownError";
 
     await pool
       .query(
@@ -181,7 +192,7 @@ export async function processAnalysisMessage(
       repo_id: msg.canonicalRepoId,
       pipeline_status: "failed",
       error_code: errorCode,
-      error_type: err instanceof Error ? err.name : "UnknownError",
+      error_type: errorType,
     });
 
     throw err;
