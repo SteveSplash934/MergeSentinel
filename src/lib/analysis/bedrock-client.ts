@@ -245,7 +245,7 @@ async function invokeOpenAiCompatibleFallback(
   const normalizedBase = baseUrl.replace(/\/+$/, "");
   const providerHost = getSafeHost(normalizedBase);
   const fetchFn = options?.fetchImpl ?? fetch;
-  const timeoutMs = options?.fallbackTimeoutMs ?? 45_000;
+  const timeoutMs = options?.fallbackTimeoutMs ?? 105_000;
   const traceId = options?.traceId ?? "worker";
 
   logSanitized("info", "llm_fallback_attempted", {
@@ -264,7 +264,7 @@ async function invokeOpenAiCompatibleFallback(
       body: JSON.stringify({
         model,
         temperature: 0.1,
-        max_tokens: 4096,
+        max_tokens: 8192,
         messages: [
           { role: "system", content: buildSystemPrompt(input.schemaVersion) },
           { role: "user", content: buildUserPrompt(input) },
@@ -446,7 +446,7 @@ export async function analyzeDiffWithBedrock(
   };
   let lastModelId = primaryModel;
 
-  for (const step of modelPlan) {
+  bedrockLoop: for (const step of modelPlan) {
     for (let attempt = 1; attempt <= step.maxAttempts; attempt += 1) {
       lastModelId = step.modelId;
       try {
@@ -471,13 +471,7 @@ export async function analyzeDiffWithBedrock(
       } catch (err) {
         lastFailure = classifyBedrockFailure(err);
         if (!lastFailure.tryFallback) {
-          throw new BedrockAnalysisError(
-            lastFailure.diagnosticCode,
-            lastFailure.errorType,
-            lastModelId,
-            lastFailure.httpStatusCode,
-            lastFailure.detail,
-          );
+          break bedrockLoop;
         }
         if (!lastFailure.retrySameModel) {
           break;
@@ -489,7 +483,8 @@ export async function analyzeDiffWithBedrock(
   if (
     (lastFailure.diagnosticCode === "BEDROCK_NOT_AUTHORIZED" ||
       lastFailure.diagnosticCode === "BEDROCK_MODEL_UNAVAILABLE" ||
-      lastFailure.diagnosticCode === "BEDROCK_RATE_LIMITED") &&
+      lastFailure.diagnosticCode === "BEDROCK_RATE_LIMITED" ||
+      lastFailure.diagnosticCode === "BEDROCK_CIRCUIT_OPEN") &&
     hasOpenAiCompatibleFallback()
   ) {
     return invokeOpenAiCompatibleFallback(input, options);

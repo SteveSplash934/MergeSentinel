@@ -58,7 +58,7 @@ $EnvFile = [System.IO.Path]::GetTempFileName()
 [System.IO.File]::WriteAllText($EnvFile, $LambdaEnvJson)
 
 $Lambdas = @(
-  @{ Name = "analysis-worker"; Timeout = 120; Memory = 512 },
+  @{ Name = "analysis-worker"; Timeout = 150; Memory = 512 },
   @{ Name = "email-worker"; Timeout = 60; Memory = 256 },
   @{ Name = "permission-sync"; Timeout = 120; Memory = 256 },
   @{ Name = "retention-cleanup"; Timeout = 120; Memory = 256 }

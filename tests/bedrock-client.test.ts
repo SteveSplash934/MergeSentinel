@@ -252,6 +252,62 @@ describe("Bedrock client diagnostics and retry strategy", () => {
     expect(bedrockErr.errorType).toBe("CircuitOpenError");
   });
 
+  it("routes immediately to OpenAI-compatible fallback when Bedrock circuit breaker is OPEN and fallback key is configured", async () => {
+    process.env.LLM_FALLBACK_API_KEY = "test-fallback-key";
+    process.env.LLM_FALLBACK_BASE_URL = "https://openrouter.ai/api/v1";
+    process.env.LLM_FALLBACK_MODEL = "nvidia/nemotron-3-ultra-550b-a55b:free";
+
+    const storeMap = new Map<CircuitTarget, BreakerRecord>([
+      [
+        "bedrock",
+        {
+          pk: "bedrock",
+          state: "OPEN",
+          failureCount: 5,
+          openedAt: 1_700_000_000_000,
+          halfOpenAttemptAt: null,
+          updatedAt: 1_700_000_000_000,
+        },
+      ],
+    ]);
+    const openBreaker = new CircuitBreaker(
+      {
+        async get(target) {
+          return storeMap.get(target) ?? null;
+        },
+        async put(record) {
+          storeMap.set(record.pk, record);
+        },
+      },
+      () => 1_700_000_010_000,
+    );
+
+    let bedrockCalled = 0;
+    const client: BedrockSender = {
+      async send() {
+        bedrockCalled += 1;
+        throw new Error("should not call bedrock");
+      },
+    };
+    const mockFetch = (async () =>
+      new Response(
+        JSON.stringify({
+          choices: [{ message: { content: validModelJson } }],
+          usage: { prompt_tokens: 90, completion_tokens: 40 },
+        }),
+        { status: 200, headers: { "Content-Type": "application/json" } },
+      )) as unknown as typeof fetch;
+
+    const result = await analyzeDiffWithBedrock(sampleInput, openBreaker, client, {
+      traceId: "44444444-4444-4444-8444-444444444444",
+      fetchImpl: mockFetch,
+    });
+
+    expect(bedrockCalled).toBe(0);
+    expect(result.provider).toBe("openrouter.ai");
+    expect(result.modelId).toBe("nvidia/nemotron-3-ultra-550b-a55b:free");
+  });
+
   it("routes XML-delimited prompt to OpenAI-compatible fallback on BEDROCK_NOT_AUTHORIZED", async () => {
     process.env.LLM_FALLBACK_API_KEY = "test-fallback-key";
     process.env.LLM_FALLBACK_BASE_URL = "https://openrouter.ai/api/v1/";
